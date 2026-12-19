@@ -1,0 +1,42 @@
+{
+  "name": "مسابقة رتل وارتقِ",
+  "short_name": "رتل وارتق",
+  "description": "المسابقة الكبرى لحفظ القرآن الكريم - مبادرة شباب شبراسندى الحديثة",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#064e3b",
+  "dir": "rtl",
+  "lang": "ar",
+  "orientation": "portrait",
+  "categories": ["education", "lifestyle"],
+  "icons": [
+    {
+      "src": "https://up6.cc/2026/01/176952144017541.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "https://up6.cc/2026/01/176952144017541.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "https://up6.cc/2026/01/176952144017541.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "https://up6.cc/2026/01/176952144017541.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "form_factor": "wide"
+    }
+  ]
+}
