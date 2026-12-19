@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>أرشيف الموسم الأول — مسابقة رتل وارتقِ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #555555;
+      --line: #d4d4d4;
+      --dark: #0e0e0e;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Tajawal', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+    .arabic { font-family: 'Amiri', serif; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(14, 14, 14, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      border-bottom: 2px solid #333333;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .stamp {
+      padding: 3px 10px;
+      border: 1px solid #888888;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #e5e5e5;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Full-Color Oval Back Button */
+    .back-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffd75e, #f5b301);
+      color: #241056;
+      border: 2px solid #46219f;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(245, 179, 1, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .back-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(245, 179, 1, 0.55);
+    }
+
+    /* Sub-nav tabs */
+    .archive-nav {
+      background: #1a1a1a;
+      border-bottom: 1px solid #333333;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .archive-nav::-webkit-scrollbar { display: none; }
+    .archive-nav a {
+      color: #cccccc;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+    .archive-nav a:hover, .archive-nav a.active {
+      color: #111111;
+      background: #ffffff;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--dark);
+      color: #ffffff;
+      text-align: center;
+      padding: 60px 16px;
+      border-bottom: 4px double #555555;
+    }
+    .hero-kicker {
+      display: inline-block;
+      padding: 7px 22px;
+      border: 1.5px solid #888888;
+      border-radius: 6px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      font-family: 'Amiri', serif;
+      font-size: clamp(34px, 7vw, 56px);
+      margin: 0 0 10px;
+      line-height: 1.25;
+    }
+    .hero p {
+      max-width: 640px;
+      margin: 0 auto;
+      color: #cccccc;
+      font-size: 16px;
+    }
+
+    /* Container & Sections */
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 16px;
+    }
+    .section-title {
+      text-align: center;
+      margin: 44px 0 24px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    .section-title span {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+    .section-title h2 {
+      margin: 4px 0 0;
+      font-size: clamp(22px, 4vw, 30px);
+    }
+    .section-title h2::after {
+      content: '';
+      display: block;
+      width: 48px;
+      height: 3px;
+      background: var(--ink);
+      margin: 10px auto 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 19px; }
+
+    /* Search Box for Results */
+    .search-box {
+      display: flex;
+      gap: 10px;
+      max-width: 560px;
+      margin: 0 auto 24px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #bbbbbb;
+      background: #ffffff;
+      color: #111111;
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .search-box button {
+      padding: 12px 22px;
+      border-radius: 10px;
+      border: 0;
+      background: #111111;
+      color: #ffffff;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Gallery & Sponsors */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .photo-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      transition: transform 0.25s;
+    }
+    .photo-card:hover { transform: translateY(-4px); }
+    .photo-card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 6px;
+      filter: grayscale(100%) contrast(1.1);
+      display: block;
+    }
+    .photo-card figcaption {
+      padding: 10px 4px 4px;
+      font-size: 13px;
+      text-align: center;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .photo-card { cursor: pointer; }
+    .sponsor-badge {
+      width: 56px;
+      height: 56px;
+      margin: 12px auto 6px;
+      border-radius: 50%;
+      background: #111111;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: 'Amiri', serif;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    /* Full-Color Lightbox Modal for Album Photos */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 80vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      filter: none !important;
+      object-fit: contain;
+    }
+    .lightbox-caption {
+      color: #ffffff;
+      margin-top: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .forum-post {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .forum-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    footer {
+      background: var(--dark);
+      color: #bbbbbb;
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 13px;
+      border-top: 1px solid #333333;
+      margin-top: 40px;
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 10px 12px; }
+      .stamp { display: none; }
+      .topbar-brand { font-size: 13px; }
+      .back-pill { padding: 8px 14px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="stamp">أرشيف الذاكرة</span>
+      <span>رتل وارتقِ — الموسم الأول</span>
+    </div>
+    <a href="../" class="back-pill">→ العودة إلى الموسم الثاني</a>
+  </header>
+
+  <nav class="archive-nav">
+    <a href="#home">الرئيسية</a>
+    <a href="#sponsors">الرعاة</a>
+    <a href="#album">ألبوم الصور</a>
+    <a href="#forum">المنتدى</a>
+  </nav>
+
+  <section class="hero" id="home">
+    <span class="hero-kicker">توثيق تاريخي</span>
+    <h1>مسابقة رتل وارتقِ — الموسم الأول</h1>
+    <p>مبادرة شباب شبراسندي الحديثة — سجلٌّ كامل لمسيرة الموسم الأول: النتائج، الرعاة، ألبوم الصور، والمنتدى المجتمعي.</p>
+  </section>
+
+  <main class="container">
+    <div class="section-title">
+      <span>القصة والبداية</span>
+      <h2>عن الموسم الأول</h2>
+    </div>
+    <div class="grid-2">
+      <article class="card">
+        <h3>رسالة الموسم الأول</h3>
+        <p>انطلقت مسابقة «رتل وارتقِ» في موسمها الأول لتشجيع النشء والشباب على حفظ كتاب الله وتلاوته، بمشاركة واسعة من أبناء شبراسندي والقرى المجاورة.</p>
+      </article>
+      <article class="card">
+        <h3>أبرز المحطات</h3>
+        <p>شهد الموسم الأول مشاركة متميزة في مختلف مستويات الحفظ، وتكريم الفائزين في حفل ختامي مهيب بحضور الرعاة وأهالي القرية.</p>
+      </article>
+    </div>
+
+    <div class="section-title" id="opening-speech">
+      <span>وثيقة الحفل</span>
+      <h2>كلمة الحفل الافتتاحية</h2>
+    </div>
+    <div class="card" style="margin-bottom:44px">
+      <div class="grid-2" style="align-items:start">
+        <figure class="photo-card" style="margin:0" data-lb-src="./opening-speech.jpg" data-lb-cap="الأستاذ خالد محي الدين — كلمة الحفل الافتتاحية باسم مبادرة شباب شبراسندي الحديثة">
+          <img src="./opening-speech.jpg" alt="الأستاذ خالد محي الدين" style="height:auto;max-height:420px;object-fit:cover" loading="lazy">
+          <figcaption>الأستاذ خالد محي الدين — كلمة الحفل الافتتاحية</figcaption>
+        </figure>
+        <div>
+          <h3 style="margin-top:0">كلمة الأستاذ خالد محي الدين باسم المبادرة</h3>
+          <p style="white-space:pre-line;line-height:1.95;margin:0">بسم الله الرحمن الرحيم
+
+السادة والسيدات.. الحضور الكريم
+السلام عليكم ورحمة الله وبركاته
+
+يسعدني ويشرفني أن أرحب بكم على أرض قرية <strong>شبراسندي</strong> في حفل تكريم حفظة كتاب الله، ضمن فعاليات مسابقة <strong>«رتل وارتقِ»</strong> في موسمها الأول.
+
+أتحدث إليكم اليوم بالأصالة عن نفسي، وبالنيابة عن زملائي في <strong>مبادرة شباب شبراسندي الحديثة</strong>، الراعية لهذا الحفل الكريم.
+
+هذه المبادرة التي أخذت على عاتقها خدمة قريتنا، فأنارت الطرقات، وعمّرت ما استطاعت، واجتمع أبناؤها على البذل والعطاء، لنصل اليوم معًا إلى باكورة أعمالنا، وأعظمها قدرًا، وأقربها إلى القلوب: <strong>مسابقة «رتل وارتقِ»</strong>، والتي تأتي امتدادًا لتاريخٍ عريقٍ في خدمة كتاب الله، سطرته <strong>دار القرآن الكريم بشبراسندي</strong> على مدار سنوات.
+
+ولا يسعنا في هذا المقام الإيماني إلا أن نتقدم بخالص الشكر والعرفان لأهالي قريتنا الكرام وشبابها المعطاء، ولكل راعٍ ومتبرعٍ جاد بماله لإنجاح هذا العمل المبارك.
+
+كما نبعث برسالة حب وامتنان لشبابنا المغتربين في إيطاليا، والأردن، والسعودية، وسلطنة عُمان، الذين كانوا لنا خير سند وداعم لنصل إلى هذه الصورة الطيبة.
+
+والشكر موصول لزملائي في اللجنة المنظمة على جهدهم المضني، وللأخ العزيز <strong>أحمد حلمي سويلم</strong> عضو مجلس الإدارة، على سعيه الدائم لدعم المبادرة، وإن حالت الظروف دون حضوره بيننا اليوم.
+
+ختامًا..
+نسأل الله التوفيق لأبنائنا المشاركين، وأن يخرج هذا الحفل بصورة تليق بجلال ومكانة كتاب الله.
+
+شكرًا لحضوركم
+والسلام عليكم ورحمة الله وبركاته ✨</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" id="sponsors">
+      <span>شركاء النجاح</span>
+      <h2>رعاة المسابقة</h2>
+    </div>
+    <div id="sponsorsList" class="grid-cards"></div>
+
+    <div class="section-title" id="album">
+      <span>الذاكرة المصورة</span>
+      <h2>ألبوم صور المسابقة</h2>
+    </div>
+    <div id="albumList" class="grid-cards"></div>
+
+    <div class="section-title" id="forum">
+      <span>ذكريات المشاركين</span>
+      <h2>المنتدى المجتمعي</h2>
+    </div>
+    <div id="forumList"></div>
+  </main>
+
+  <footer>
+    أرشيف الموسم الأول — مسابقة رتل وارتقِ • مبادرة شباب شبراسندي الحديثة
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lightbox-close" id="lbClose" aria-label="إغلاق">×</button>
+    <img id="lbImg" src="" alt="">
+    <div class="lightbox-caption" id="lbCap"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister()));
+    }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAmVa2mj2mQY5CzsJ5w4bu5Q1F40JAToWw",
+      authDomain: "qoran-ea4f7.firebaseapp.com",
+      projectId: "qoran-ea4f7",
+      storageBucket: "qoran-ea4f7.firebasestorage.app",
+      messagingSenderId: "541068156415",
+      appId: "1:541068156415:web:e16743cc0c373b79d41bca",
+      measurementId: "G-TWG8RFJ7SB"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const esc = v => String(v || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    const base = 'artifacts/shubrasandi-quran-contest/public/data';
+
+    function loadArchiveData() {
+
+      db.collection(`${base}/sponsors`).get().then(snap => {
+        const el = document.getElementById('sponsorsList');
+        const items = snap.docs.map(d => d.data());
+        el.innerHTML = items.length ? items.map(s => {
+          const img = s.image || s.logo || s.img || s.logoUrl || s.photo || s.url || '';
+          const name = s.name || s.title || 'راعي';
+          return `
+          <figure class="photo-card">
+            ${img ? `<img src="${esc(img)}" alt="${esc(name)}" loading="lazy">` : `<div class="sponsor-badge">${esc(String(name).trim().charAt(0))}</div>`}
+            <figcaption>${esc(name)}</figcaption>
+          </figure>`;
+        }).join('') : '<p style="grid-column:1/-1;text-align:center;color:#666">شركاء النجاح في الموسم الأول</p>';
+      }).catch(() => {});
+
+      db.collection(`${base}/album`).get().then(snap => {
+        const el = document.getElementById('albumList');
+        const items = snap.docs.map(d => d.data());
+        el.innerHTML = items.length ? items.map(p => {
+          const src = p.url || p.image || p.img || p.photo || '../logo.jpg';
+          const cap = p.title || p.caption || 'صورة من الموسم الأول';
+          return `
+          <figure class="photo-card" data-lb-src="${esc(src)}" data-lb-cap="${esc(cap)}">
+            <img src="${esc(src)}" alt="${esc(cap)}" loading="lazy">
+            <figcaption>${esc(cap)}</figcaption>
+          </figure>`;
+        }).join('') : '<p style="grid-column:1/-1;text-align:center;color:#666">ألبوم صور الموسم الأول</p>';
+
+        el.querySelectorAll('[data-lb-src]').forEach(card => {
+          card.addEventListener('click', () => {
+            document.getElementById('lbImg').src = card.dataset.lbSrc;
+            document.getElementById('lbCap').textContent = card.dataset.lbCap;
+            document.getElementById('lightbox').hidden = false;
+          });
+        });
+      }).catch(() => {});
+
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbClose').addEventListener('click', () => { lb.hidden = true; });
+      lb.addEventListener('click', (e) => { if (e.target === lb) lb.hidden = true; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.hidden = true; });
+
+      db.collection(`${base}/forum_posts`).limit(20).get().then(snap => {
+        const el = document.getElementById('forumList');
+        const items = snap.docs.map(d => d.data());
+        el.innerHTML = items.length ? items.map(p => `
+          <article class="forum-post">
+            <div class="forum-meta">${esc(p.authorName || p.author || p.username || p.userName || p.name || p['الاسم'] || 'عضو المنتدى')}</div>
+            <p style="margin:0">${esc(p.content || p.text || p.body || '')}</p>
+          </article>
+        `).join('') : '<p style="text-align:center;color:#666">منشورات المنتدى المجتمعي للموسم الأول</p>';
+      }).catch(() => {});
+    }
+
+    firebase.auth().signInAnonymously().then(loadArchiveData).catch(loadArchiveData);
+  </script>
+</body>
+</html>

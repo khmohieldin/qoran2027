@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>رتل وارتق | الموسم الثاني</title>
+  <meta name="description" content="مسابقة قرآن كريم لتنمية الحفظ والتدبر، تنظيم مبادرة شباب شبراسندي الحديثة. مساحة للشباب يتنافسون في حفظ كتاب الله على مستويات متدرجة، يرافقهم مشايخ ومعلمون أفاض">
+  <meta property="og:title" content="رتل وارتق | الموسم الثاني">
+  <meta property="og:description" content="مسابقة قرآن كريم لتنمية الحفظ والتدبر، تنظيم مبادرة شباب شبراسندي الحديثة. مساحة للشباب يتنافسون في حفظ كتاب الله على مستويات متدرجة، يرافقهم مشايخ ومعلمون أفاض">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#241056">
+  
+  <link rel="icon" href="./logo.jpg?v=1" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css?v=5">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem('qan_theme') || 'auto';
+        var dark = saved === 'dark' || (saved === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch(e) { document.documentElement.setAttribute('data-theme','light'); }
+    })();
+  </script>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <div class="announce" id="announce" hidden></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/">
+        <img id="siteLogo" alt="شعار المسابقة" hidden>
+        <span class="brand-fallback" id="logoFallback">رتل</span>
+        <span class="brand-text"><strong>رتل وارتق</strong><span id="brandSeason">الموسم الثاني</span></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/" data-view="home">الرئيسية</a>
+        <a href="#/competition" data-view="competition">المسابقة</a>
+        <a href="#/levels" data-view="levels">المستويات</a>
+        <a href="#/accepted" data-view="accepted">المقبولون</a>
+        <a href="#/news" data-view="news">الأخبار</a>
+        <a href="#/results" data-view="results">النتائج</a>
+        <a href="#/sponsors" data-view="sponsors">الرعاة</a>
+        <a href="#/contact" data-view="contact">التواصل</a>
+        <a href="#/complaints" data-view="complaints">الشكاوى</a>
+        <a id="navInitiative" href="https://www.facebook.com/Shubrasandi" target="_blank" rel="noopener">صفحة المبادرة</a>
+        <a id="navArchive" href="./old/">الموسم الأول</a>
+      </nav>
+      <button class="theme-pill" id="themeToggle" title="تغيير المظهر" aria-label="تغيير المظهر">
+        <svg class="sun-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="menu-btn" id="menuBtn" aria-label="القائمة">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- الرئيسية -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <div class="hero-inner hero-split">
+          <div class="hero-logo-wrap">
+            <img src="./logo.jpg" alt="شعار مسابقة رتل وارتقِ" class="hero-big-logo">
+          </div>
+          <div class="hero-content">
+            <span class="hero-badge">✦ <span id="heroSeason">الموسم الثاني</span> ✦</span>
+            <h1>رتل <span class="gold">وارتقِ</span></h1>
+            <p class="tagline" id="heroTtagline">رتّل قرآنك.. وارتقِ بدينك</p>
+            <p class="organizer">تحت رعاية <strong id="heroOrganizer">مبادرة شباب شبراسندي الحديثة</strong></p>
+            <div class="hero-actions">
+              <button class="btn btn-gold" data-go="forms">📄 استلم استمارتك ←</button>
+              <button class="btn btn-outline" data-go="competition">تعرف على المسابقة</button>
+            </div>
+            <div class="countdown" id="countdown" hidden></div>
+            <div class="hero-stats" id="heroStats"></div>
+            <a href="#storyStart" class="scroll-cue" aria-label="ابدأ الرحلة">
+              <span>اكتشف رحلة المسابقة</span>
+              <i class="scroll-arrow">↓</i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="section reveal" id="storyStart">
+        <div class="container">
+          <div class="section-head"><span class="kicker">الفصل الأول • عن المسابقة</span><h2>نبذة ورسالة</h2><p id="homeIntro"></p></div>
+          <div class="about-box">
+            <div class="about-art">
+              <div class="verse">«وَقُل رَّبِّ زِدْنِي عِلْمًا»</div>
+              <small>صدق الله العظيم</small>
+            </div>
+            <div class="grid" style="gap:14px">
+              <div class="card"><div class="icon">🎯</div><h3>أهدافنا</h3><p class="pre-line" id="homeGoals"></p></div>
+              <div class="card"><div class="icon">📖</div><h3>رسالتنا</h3><p id="homeMessage"></p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- أماكن سحب الاستمارات -->
+      <div class="section alt reveal" id="forms">
+        <div class="container">
+          <div class="section-head"><span class="kicker">الفصل الثاني • الاشتراك الورقي</span><h2>أماكن الحصول على استمارة الاشتراك</h2><p>الاستمارات متاحة لدى المسؤولين التاليين — لا يوجد تسجيل إلكتروني</p></div>
+          <div class="grid grid-2" id="homeCollection"></div>
+
+          <div style="margin-top:24px;text-align:center">
+            <a href="./form-sample.jpg" target="_blank" rel="noopener" class="card" style="display:inline-flex;align-items:center;gap:14px;padding:16px 24px;border:2px dashed var(--accent);text-decoration:none;max-width:460px;width:100%;justify-content:center">
+              <span style="font-size:32px">📄</span>
+              <div style="text-align:right">
+                <strong style="display:block;font-size:15px">معاينة نموذج الاستمارة الورقية</strong>
+                <small style="color:var(--muted);font-size:12px">اضغط هنا لفتح صورة الاستمارة بالحجم الكامل</small>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="section reveal">
+        <div class="container">
+          <div class="section-head"><span class="kicker">خطوات الرحلة</span><h2>كيف تشارك؟</h2><p>خطوات بسيطة تفصلك عن الاشتراك والمنافسة</p></div>
+          <div class="grid grid-3" id="stepsGrid"></div>
+        </div>
+      </div>
+
+      <!-- المبادرة والموسم الأول -->
+      <div class="section alt reveal">
+        <div class="container">
+          <div class="section-head"><span class="kicker">جذور المسابقة</span><h2>المبادرة والمواسم السابقة</h2><p>تعرف على المبادرة وتابع ما تحقق في المواسم الماضية</p></div>
+          <div class="grid grid-2" id="homeExtra"></div>
+        </div>
+      </div>
+
+      <!-- شريط الرعاة المتحرك -->
+      <div class="marquee-section" id="marqueeSection" hidden>
+        <div class="marquee-head">🤝 شركاء المسابقة وداعموها</div>
+        <div class="marquee"><div class="marquee-track" id="marqueeTrack"></div></div>
+      </div>
+
+      <div id="customSectionsHome"></div>
+
+      <!-- الشكاوى والاستفسارات (أسفل الرئيسية) -->
+      <div class="section complaints-section reveal" id="complaintsHome">
+        <div class="container">
+          <div class="section-head"><span class="kicker">الفصل الرابع • صوتك يهمنا</span><h2 id="complaintsTitle">الشكاوى والاستفسارات العام</h2><p id="complaintsText"></p></div>
+          <div class="complaints-wrap">
+            <form class="complaint-form" id="complaintForm">
+              <div class="complaint-form-head"><span class="icon">✉️</span><div><h3>أرسل شكواك أو استفسارك</h3><p>رسالتك تصل مباشرة إلى إدارة المسابقة</p></div></div>
+              <div class="form-grid">
+                <div class="field"><label>الاسم (اختياري)</label><input type="text" id="cpName" placeholder="اسمك" maxlength="80"></div>
+                <div class="field"><label>نوع الرسالة</label><select id="cpType"><option>استفسار عام</option><option>شكوى</option><option>اقتراح</option><option>طلب استمارة</option><option>أخرى</option></select></div>
+                <div class="field full"><label>عنوان الرسالة</label><input type="text" id="cpSubject" placeholder="اكتب موضوعًا مختصرًا" maxlength="120"></div>
+                <div class="field full"><label>تفاصيل الرسالة</label><textarea id="cpMessage" placeholder="اكتب تفاصيل شكواك أو استفسارك هنا..." maxlength="800"></textarea><small id="cpCount" class="char-count">0 / 800</small></div>
+              </div>
+              <div class="complaint-actions">
+                <button type="submit" class="btn btn-primary">📩 إرسال الرسالة</button>
+                <button type="button" class="btn btn-ghost" id="cpCopy">📋 نسخ الرسالة</button>
+              </div>
+            </form>
+            <div class="complaint-side"><div id="complaintsContact"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- المسابقة -->
+    <section class="view" id="view-competition">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">تفاصيل المسابقة</span><h2 id="compTitle">رتل وارتق</h2><p id="compDesc"></p></div>
+        <div class="grid grid-2">
+          <div class="card"><div class="icon">📋</div><h3>شروط المشاركة</h3><p class="pre-line" id="compTerms"></p></div>
+          <div class="card"><div class="icon">🏆</div><h3>الجوائز والتكريم</h3><p class="pre-line" id="compPrizes"></p></div>
+          <div class="card"><div class="icon">🗓️</div><h3>مواعيد ومراحل المسابقة</h3><p class="pre-line" id="compDates"></p></div>
+          <div class="card"><div class="icon">⚙️</div><h3>نظام الاختبارات</h3><p class="pre-line" id="compSystem"></p></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- المستويات -->
+    <section class="view" id="view-levels">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">المستويات</span><h2>مستويات الحفظ</h2><p>اختر مستواك لعرض قائمة المقبولين</p></div>
+        <div class="grid grid-3" id="levelsGrid"></div>
+      </div></div>
+    </section>
+
+    <!-- المقبولون (اختيار المستوى) -->
+    <section class="view" id="view-accepted">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">قوائم المقبولين</span><h2 id="acceptedHeading">المقبولون في المسابقة</h2><p>اختر المستوى لعرض أسماء المقبولين</p></div>
+        <div class="grid grid-3" id="acceptedLevels"></div>
+      </div></div>
+    </section>
+
+    <!-- صفحة مستوى محدد -->
+    <section class="view" id="view-level">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">قائمة المقبولين</span><h2 id="levelTitle">المقبولون</h2><p id="levelSubtitle"></p></div>
+        <div class="view-switch">
+          <button class="btn btn-ghost btn-sm active" id="modeList">📋 القائمة الكاملة</button>
+          <button class="btn btn-ghost btn-sm" id="modeTicker">✨ شريط الأسماء</button>
+        </div>
+        <div id="levelContent"></div>
+        <div style="text-align:center;margin-top:24px"><button class="btn btn-outline" data-go="accepted">← كل المستويات</button></div>
+      </div></div>
+    </section>
+
+    <!-- الأخبار -->
+    <section class="view" id="view-news">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">الأخبار والإعلانات</span><h2>كل المستجدات</h2><p>إعلانات رسمية وتنبيهات ونتائج</p></div>
+        <div class="grid grid-3" id="newsGrid"></div>
+      </div></div>
+    </section>
+
+    <!-- النتائج -->
+    <section class="view" id="view-results">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">النتائج</span><h2>نتائج المسابقة</h2><p id="resultsNote">تُنشر النتائج بعد انتهاء الاختبارات</p></div>
+        <div id="resultsBox"></div>
+      </div></div>
+    </section>
+
+    <!-- الرعاة -->
+    <section class="view" id="view-sponsors">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">شكرًا لهم</span><h2>الرعاة والداعمون</h2><p>اضغط على الشعار لزيارة صفحة الراعي</p></div>
+        <div class="grid grid-4" id="sponsorsGrid"></div>
+      </div></div>
+    </section>
+
+    <!-- صفحة راعي -->
+    <section class="view" id="view-sponsor">
+      <div class="section"><div class="container" id="sponsorDetail"></div></div>
+    </section>
+
+    <!-- التواصل -->
+    <section class="view" id="view-contact">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">تواصل معنا</span><h2>مسؤولو المسابقة</h2><p>للاستفسارات واستلام الاستمارات الورقية</p></div>
+        <div class="grid grid-2" style="max-width:900px;margin:auto" id="contactOfficials"></div>
+        <div class="grid grid-2" style="max-width:900px;margin:20px auto" id="contactList"></div>
+      </div></div>
+    </section>
+
+    <!-- أماكن الاستمارات -->
+    <section class="view" id="view-forms">
+      <div class="section"><div class="container">
+        <div class="section-head"><span class="kicker">الاشتراك الورقي</span><h2>أماكن الحصول على استمارة الاشتراك</h2><p>استلم استمارتك من أحد المسؤولين، ثم يُدخل المسؤول بياناتك إلى النظام</p></div>
+        <div class="grid grid-2" id="formsGrid"></div>
+      </div></div>
+    </section>
+
+    <!-- أرشيف الموسم الأول (أبيض وأسود بالكامل) -->
+    <section class="view archive-view" id="view-archive">
+      <div class="archive-hero">
+        <div class="container">
+          <span class="archive-stamp">أرشيف الذاكرة • الموسم الأول</span>
+          <h2 class="arabic">رتل وارتقِ — الموسم الأول</h2>
+          <p>توثيق كامل لمسيرة الموسم الأول: البدايات، الرعاة، وأبرز اللحظات الخالدة بعدسة الأبيض والأسود.</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="archive-grid-2">
+            <article class="archive-card">
+              <span class="archive-tag">القصة والبداية</span>
+              <h3>كيف انطلق الموسم الأول؟</h3>
+              <p>انطلقت مسابقة «رتل وارتقِ» في موسمها الأول بمبادرة من شباب شبراسندي الحديثة، لتكون منارةً لحفظ كتاب الله وتلاوته، بمشاركة واسعة من أبناء القرية والقرى المجاورة، وسط أجواء إيمانية وتنافسية شريفة.</p>
+            </article>
+            <article class="archive-card">
+              <span class="archive-tag">أبرز المحطات</span>
+              <h3>أرقام وإنجازات</h3>
+              <ul class="archive-list">
+                <li>مشاركة مئات المتسابقين في مختلف مستويات الحفظ.</li>
+                <li>لجان تحكيم متخصصة من أهل القرآن والقراءات.</li>
+                <li>حفل تكريم ختامي مهيب لتوزيع الجوائز والشهادات.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="archive-block">
+            <div class="archive-head">
+              <span>شركاء البداية</span>
+              <h3>رعاة الموسم الأول</h3>
+            </div>
+            <div class="grid grid-4" id="archiveSponsors"></div>
+          </div>
+
+          <div class="archive-block">
+            <div class="archive-head">
+              <span>الذاكرة المصورة</span>
+              <h3>ألبوم صور الموسم الأول</h3>
+            </div>
+            <div class="archive-gallery" id="archiveGallery"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <h3>رتل وارتق</h3>
+        <p id="footerDesc"></p>
+        <p>تحت رعاية <strong id="footerOrg" style="color:var(--accent-light)"></strong></p>
+      </div>
+      <div><h4>روابط سريعة</h4><a href="#/competition">المسابقة</a><a href="#/levels">المستويات</a><a href="#/accepted">المقبولون</a><a href="#/news">الأخبار</a><a href="#/results">النتائج</a><a href="#/sponsors">الرعاة</a><a href="#/forms">الاستمارات</a></div>
+      <div><h4>تواصل</h4><div id="footerContact"></div><a href="#/complaints">الشكاوى والاستفسارات</a><a id="footerInitiative" href="https://www.facebook.com/Shubrasandi" target="_blank" rel="noopener">صفحة المبادرة</a><a id="footerArchive" href="./old/">الموسم الأول</a><a href="./admin/">دخول الإدارة</a></div>
+    </div>
+    <div class="footer-bottom">© <span id="year"></span> رتل وارتق — الموسم الثاني. جميع الحقوق محفوظة.</div>
+  </footer>
+
+  <button class="fab top-fab" id="backToTop" aria-label="العودة للأعلى" title="العودة للأعلى" hidden>↑</button>
+  <a class="fab whatsapp-fab" id="waFab" href="#" target="_blank" rel="noopener" hidden>💬 <span>واتساب</span></a>
+  <div class="fab radio-fab" id="radioFab" hidden>
+    <button class="radio-btn" id="radioToggle" aria-label="تشغيل الإذاعة">▶</button>
+    <div class="radio-info"><b id="radioTitle">إذاعة القرآن الكريم</b><small>استمع مباشرة</small></div>
+    <input type="range" id="radioVolume" min="0" max="1" step="0.05" value="0.7" aria-label="مستوى الصوت">
+    <audio id="radioAudio" preload="none"></audio>
+  </div>
+
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="التنقل السريع">
+    <a href="#/" data-view="home" class="active"><span>🏠</span><small>الرئيسية</small></a>
+    <a href="#/competition" data-view="competition"><span>📖</span><small>المسابقة</small></a>
+    <a href="#/levels" data-view="levels"><span>🏅</span><small>المستويات</small></a>
+    <a href="#/accepted" data-view="accepted"><span>✅</span><small>المقبولون</small></a>
+    <a href="#/results" data-view="results"><span>🏆</span><small>النتائج</small></a>
+  </nav>
+
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+  <script src="./js/gh-pages-data.js?v=1"></script>
+  <script src="./js/static-api.js?v=1"></script>
+  <script src="./js/firebase-bridge.js?v=1"></script>
+  <script src="./js/app.js?v=5"></script>
+</body>
+</html>
