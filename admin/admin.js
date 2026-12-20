@@ -31,7 +31,7 @@
   /* ---------- Firebase ---------- */
   function start() {
     const fb = window.QAN_FIREBASE;
-    if (!fb || !fb.db || typeof firebase === 'undefined') { fatal('تأكد من تحميل مكتبات Firebase и اتصال الإنترنت.'); return; }
+    if (!fb || !fb.db || typeof firebase === 'undefined') { fatal('تأكد من تحميل مكتبات Firebase واتصال الإنترنت.'); return; }
     db = fb.db; storage = fb.storage; auth = firebase.auth();
     setTimeout(() => {
       if ($('#appView').hidden && $('#loginView').hidden) fatal('تعذّر الاتصال بـ Firebase خلال الوقت المحدد. تأكد من اتصال الإنترنت ومن إعدادات المشروع.');
@@ -68,7 +68,7 @@
       db.collection('config').doc('site').get(),
       db.collection('news').get(),
       db.collection('sponsors').get(),
-      db.collection('complaints').orderBy('created_at', 'desc').limit(200).get()
+      db.collection('complaints').limit(200).get().catch(() => ({ docs: [] }))
     ]);
     const base = clone(window.QAN_STATIC_DATA || {});
     cfg = c.exists ? Object.assign(base, c.data()) : base;
@@ -79,7 +79,7 @@
     cfg.steps = Array.isArray(cfg.steps) ? cfg.steps : [];
     newsList = n.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
     sponsorList = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => num(a.sort_order) - num(b.sort_order));
-    messages = m.docs.map((d) => ({ id: d.id, ...d.data() }));
+    messages = m.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   }
   async function saveCfg(silent) {
     recomputeStats();

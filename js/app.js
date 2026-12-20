@@ -132,9 +132,11 @@ function renderHome() {
   }
   startCountdown(state.exam && state.exam.date, state.exam && state.exam.label);
 
-  const stages = String(s.stages || '').split('←').map((x) => x.trim()).filter(Boolean);
-  $('#stepsGrid').innerHTML = stages.length
-    ? stages.map((st) => `<div class="step"><h4>${esc(st)}</h4><p>مرحلة من مراحل مسابقة رتل وارتق</p></div>`).join('')
+  const steps = Array.isArray(state.steps) && state.steps.length
+    ? state.steps
+    : String(s.stages || '').split('←').map((x) => x.trim()).filter(Boolean).map((title) => ({ title, desc: 'مرحلة من مراحل مسابقة رتل وارتق' }));
+  $('#stepsGrid').innerHTML = steps.length
+    ? steps.map((st) => `<div class="step"><h4>${esc(st.title)}</h4><p>${esc(st.desc || '')}</p></div>`).join('')
     : '<div class="empty">ستُعلن المراحل قريبًا</div>';
 
   const cards = state.levels.map(levelCard).join('');
@@ -193,7 +195,7 @@ function renderCompetition() {
   $('#compDesc').textContent = s.description || '';
   $('#compTerms').textContent = s.terms || '—';
   $('#compPrizes').textContent = s.prizes || '—';
-  $('#compDates').textContent = [s.stages, state.exam?.date ? `موعد الاختبارات: ${fmtDate(state.exam.date)}` : '', state.exam?.result_date ? `إعلان النتائج: ${fmtDate(state.exam.result_date)}` : ''].filter(Boolean).join('\n') || 'تُعلن المواعيد قريبًا';
+  $('#compDates').textContent = [(Array.isArray(state.steps) && state.steps.length ? state.steps.map((x) => x.title).join(' ← ') : s.stages), state.exam?.date ? `موعد الاختبارات: ${fmtDate(state.exam.date)}` : '', state.exam?.result_date ? `إعلان النتائج: ${fmtDate(state.exam.result_date)}` : ''].filter(Boolean).join('\n') || 'تُعلن المواعيد قريبًا';
   $('#compSystem').textContent = s.details || '—';
 }
 
