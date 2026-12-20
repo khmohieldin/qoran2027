@@ -8,47 +8,338 @@
   <link rel="icon" href="../logo.jpg?v=1" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./admin.css?v=1">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/admin.css?v=4">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem('qan_admin_theme') || 'auto';
+        var dark = saved === 'dark' || (saved === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch(e) { document.documentElement.setAttribute('data-theme','light'); }
+    })();
+  </script>
 </head>
 <body>
-  <!-- شاشة الدخول -->
-  <div class="login-page" id="loginView" hidden>
+  <!-- الدخول -->
+  <div class="login-page" id="loginView">
     <form class="login-card" id="loginForm">
-      <img src="../logo.jpg?v=1" alt="شعار رتل وارتق" class="login-logo">
+      <img src="../logo.jpg?v=1" alt="شعار مسابقة رتل وارتق" class="login-logo">
       <h1>لوحة تحكم المسابقة</h1>
-      <p class="muted">رتل وارتق — الموسم الثاني</p>
-      <div class="login-error" id="loginError" hidden></div>
-      <label>البريد الإلكتروني<input type="email" id="email" required autocomplete="username" dir="ltr"></label>
-      <label>كلمة المرور<input type="password" id="password" required autocomplete="current-password" dir="ltr"></label>
-      <button class="btn btn-gold" type="submit" id="loginBtn">دخول ←</button>
-      <a class="back-link" href="../">→ العودة للموقع</a>
+      <p>رتل وارتق — الموسم الثاني</p>
+      <div class="login-error" id="loginError"></div>
+      <div class="field"><label for="username">البريد الإلكتروني</label><input type="email" id="username" required autocomplete="username" dir="ltr" placeholder="admin@example.com"></div>
+      <div class="field"><label for="password">كلمة المرور</label><input type="password" id="password" required autocomplete="current-password" dir="ltr"></div>
+      <button class="btn btn-primary" type="submit" id="loginBtn">دخول الموقع ←</button>
+      <p style="margin-top:16px;font-size:11px">← <a href="../" style="color:var(--primary-700)">العودة للموقع</a></p>
     </form>
   </div>
 
-  <!-- التحميل -->
-  <div class="login-page" id="loadingView"><div class="spinner"></div></div>
+  <!-- التطبيق -->
+  <div class="layout" id="appView" hidden>
+    <aside class="sidebar">
+      <div class="brand"><img src="../logo.jpg?v=1" alt="" class="side-logo"><div><b>رتل وارتق</b><small>لوحة التحكم — الموسم الثاني</small></div></div>
+      <div class="group-label">الرئيسية</div>
+      <button class="nav-item active" data-panel="overview"><span class="ic">📊</span> نظرة عامة</button>
+      <div class="group-label">إدارة المسابقة</div>
+      <button class="nav-item" data-panel="participants"><span class="ic">👥</span> المتسابقون</button>
+      <button class="nav-item" data-panel="accepted"><span class="ic">✅</span> المقبولون وقوائم الأسماء</button>
+      <button class="nav-item" data-panel="levels"><span class="ic">📚</span> المستويات</button>
+      <button class="nav-item" data-panel="results"><span class="ic">🏆</span> النتائج</button>
+      <button class="nav-item" data-panel="news"><span class="ic">📰</span> الأخبار والإعلانات</button>
+      <button class="nav-item" data-panel="sponsors"><span class="ic">🤝</span> الرعاة</button>
+      <div class="group-label">النظام</div>
+      <button class="nav-item" data-panel="settings"><span class="ic">⚙️</span> إعدادات الموقع</button>
+      <button class="nav-item" data-panel="users"><span class="ic">🔐</span> المستخدمون والصلاحيات</button>
+      <button class="nav-item" data-panel="logs"><span class="ic">📜</span> سجل العمليات</button>
+      <button class="nav-item" data-panel="backup"><span class="ic">💾</span> النسخ الاحتياطي</button>
+      <button class="nav-item logout" id="logoutBtn"><span class="ic">🚪</span> تسجيل الخروج</button>
+    </aside>
 
-  <!-- اللوحة -->
-  <div class="app" id="appView" hidden>
-    <header class="topbar">
-      <img src="../logo.jpg?v=1" alt="" class="top-logo">
-      <div class="top-title"><b>لوحة التحكم</b><small id="userEmail"></small></div>
-      <a class="btn btn-ghost btn-sm" href="../" target="_blank">🌐 الموقع</a>
-      <button class="btn btn-ghost btn-sm" id="logoutBtn">خروج</button>
-    </header>
-    <nav class="tabs" id="tabs"></nav>
-    <main class="content" id="content"></main>
+    <div class="main">
+      <div class="topbar">
+        <h2 id="panelTitle">نظرة عامة</h2>
+        <div class="spacer"></div>
+        <span class="badge" id="roleBadge"></span>
+        <div class="user" id="userLabel"></div>
+        <button class="icon-btn btn-ghost" id="adminThemeToggle" title="تغيير المظهر" aria-label="تغيير المظهر" style="width:38px;min-height:38px">🌙</button>
+        <a class="btn btn-ghost btn-sm" href="../" target="_blank">🌐 الموقع</a>
+      </div>
+
+      <div class="content">
+        <!-- نظرة عامة -->
+        <section class="panel active" id="panel-overview">
+          <div class="stats" id="statCards"></div>
+          <div class="cols-2">
+            <div class="box"><h3>المتسابقون حسب المستوى</h3><div id="overviewLevels" class="loading">جارٍ التحميل...</div></div>
+            <div class="box"><h3>حالات التسجيل</h3><div id="overviewStatuses" class="loading">جارٍ التحميل...</div></div>
+          </div>
+          <div class="box"><h3>آخر العمليات</h3><div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th><th>الوقت</th></tr></thead><tbody id="recentLogs"></tbody></table></div></div>
+        </section>
+
+        <!-- المتسابقون -->
+        <section class="panel" id="panel-participants">
+          <div class="box">
+            <div class="box-head"><h3>إدارة المتسابقين</h3><div class="spacer"></div>
+              <button class="btn btn-gold btn-sm" id="addParticipant">＋ إضافة متسابق</button>
+              <button class="btn btn-ghost btn-sm" id="exportBtn">⬇ تصدير Excel</button>
+            </div>
+            <div class="toolbar">
+              <div class="f"><label>بحث</label><input type="search" id="pSearch" placeholder="بالاسم أو رقم الهاتف"></div>
+              <div class="f"><label>المستوى</label><select id="pLevel"><option value="">كل المستويات</option></select></div>
+              <div class="f"><label>الحالة</label><select id="pStatus"><option value="">كل الحالات</option></select></div>
+              <div class="f"><label>الترتيب</label><select id="pSort"><option value="name">أبجديًا</option><option value="created">الأحدث</option></select></div>
+              <button class="btn btn-ghost btn-sm" id="pReset">إعادة ضبط</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>الصورة</th><th>الاسم</th><th>المستوى</th><th>الهاتف</th><th>الشيخ</th><th>الحالة</th><th>التاريخ</th><th>إجراءات</th></tr></thead><tbody id="participantsBody"></tbody></table></div>
+            <div class="pager" id="participantsPager"></div>
+          </div>
+        </section>
+
+        <!-- المقبولون -->
+        <section class="panel" id="panel-accepted">
+          <div class="box">
+            <div class="box-head"><h3>قوائم المقبولين — الاسم يُنشر بعد الاعتماد فقط</h3><div class="spacer"></div>
+              <span class="pill">القائمة العامة: <span id="acceptedPublicState">—</span></span>
+            </div>
+            <div class="toolbar">
+              <div class="f"><label>بحث بالاسم</label><input type="search" id="aSearch" placeholder="اسم المتسابق"></div>
+              <div class="f"><label>المستوى</label><select id="aLevel"><option value="">كل المستويات</option></select></div>
+              <div class="f"><label>العرض</label><select id="aFilter"><option value="all">الكل</option><option value="accepted">المعتمدون فقط</option><option value="hidden">المخفيون</option></select></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>رقم العرض</th><th>الاسم</th><th>المستوى</th><th>معتمد</th><th>ظاهر للعامة</th><th>إجراءات</th></tr></thead><tbody id="acceptedBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- المستويات -->
+        <section class="panel" id="panel-levels">
+          <div class="box"><div class="box-head"><h3>مستويات الحفظ</h3><div class="spacer"></div><button class="btn btn-gold btn-sm" id="addLevel">＋ مستوى جديد</button></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>اسم المستوى</th><th>عدد المسجلين</th><th>الترتيب</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="levelsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- النتائج -->
+        <section class="panel" id="panel-results">
+          <div class="box">
+            <div class="box-head"><h3>إدارة النتائج</h3><div class="spacer"></div>
+              <select id="publishLevel" style="width:170px"><option value="">كل المستويات</option></select>
+              <button class="btn btn-ghost btn-sm" id="publishAll">📢 نشر النتائج</button>
+              <button class="btn btn-ghost btn-sm" id="hideAll">🙈 إخفاء النتائج</button>
+            </div>
+            <div class="toolbar">
+              <div class="f"><label>بحث بالاسم</label><input type="search" id="rSearch" placeholder="اسم المتسابق"></div>
+              <div class="f"><label>المستوى</label><select id="rLevel"><option value="">كل المستويات</option></select></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>المستوى</th><th>الدرجة</th><th>تاريخ الاختبار</th><th>متأهل</th><th>فائز</th><th>منشور</th><th>إجراءات</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- الأخبار -->
+        <section class="panel" id="panel-news">
+          <div class="box"><div class="box-head"><h3>الأخبار والإعلانات</h3><div class="spacer"></div><button class="btn btn-gold btn-sm" id="addNews">＋ إضافة خبر</button></div>
+            <div class="table-wrap"><table><thead><tr><th>العنوان</th><th>النوع</th><th>التاريخ</th><th>الفترة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="newsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- الرعاة -->
+        <section class="panel" id="panel-sponsors">
+          <div class="box"><div class="box-head"><h3>الرعاة والداعمون</h3><div class="spacer"></div><button class="btn btn-gold btn-sm" id="addSponsor">＋ راعٍ جديد</button></div>
+            <div class="table-wrap"><table><thead><tr><th>الشعار</th><th>الاسم</th><th>الوصف</th><th>الهاتف</th><th>الترتيب</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="sponsorsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- الإعدادات -->
+        <section class="panel" id="panel-settings">
+          <div class="box">
+            <form id="settingsForm">
+              <div class="tabs" id="settingsTabs">
+                <button class="tab active" type="button" data-tab="site">معلومات المسابقة</button>
+                <button class="tab" type="button" data-tab="collection">أماكن الاستمارات</button>
+                <button class="tab" type="button" data-tab="extra">المبادرة والشكاوى والأرشيف</button>
+                <button class="tab" type="button" data-tab="acceptance">قوائم المقبولين</button>
+                <button class="tab" type="button" data-tab="strip">شريط الرعاة</button>
+                <button class="tab" type="button" data-tab="contact">التواصل</button>
+                <button class="tab" type="button" data-tab="exam">المواعيد</button>
+                <button class="tab" type="button" data-tab="radio">الإذاعة</button>
+                <button class="tab" type="button" data-tab="identity">الشعارات والمظهر</button>
+                <button class="tab" type="button" data-tab="sections">الأقسام المخصصة</button>
+                <button class="tab" type="button" data-tab="steps">خطوات المشاركة</button>
+                <button class="tab" type="button" data-tab="inbox">الرسائل والشكاوى</button>
+              </div>
+
+              <div class="tab-content active" data-tab="site">
+                <div class="grid-form">
+                  <div class="field"><label>اسم المسابقة</label><input type="text" id="set_site_name"></div>
+                  <div class="field"><label>الموسم</label><input type="text" id="set_site_season"></div>
+                  <div class="field full"><label>الجهة المنظمة / الراعية</label><input type="text" id="set_site_organizer"></div>
+                  <div class="field full"><label>الشعار التعريفي</label><input type="text" id="set_site_tagline"></div>
+                  <div class="field full"><label>الوصف</label><textarea id="set_site_description"></textarea></div>
+                  <div class="field"><label>الأهداف (سطر لكلهدف)</label><textarea id="set_site_goals"></textarea></div>
+                  <div class="field"><label>نظام الاختبارات</label><textarea id="set_site_details"></textarea></div>
+                  <div class="field"><label>شروط المشاركة</label><textarea id="set_site_terms"></textarea></div>
+                  <div class="field"><label>الجوائز والتكريم</label><textarea id="set_site_prizes"></textarea></div>
+                  <div class="field full"><label>المراحل (افصل بينها بـ ←)</label><input type="text" id="set_site_stages"></div>
+                </div>
+              </div>
+
+              <div class="tab-content" data-tab="collection">
+                <p style="color:var(--muted);font-size:13px;margin-top:0">أضف المسؤولين الذين يستلمون الاستمارات الورقية. تظهر بطاقاتهم في الرئيسية وصفحة التواصل. لا يوجد تسجيل إلكتروني.</p>
+                <div id="collectionList"></div>
+                <button class="btn btn-ghost btn-sm" type="button" id="addCollection">＋ إضافة مسؤول / مكان استلام</button>
+              </div>
+
+              <div class="tab-content" data-tab="extra">
+                <div class="section-head" style="text-align:right;margin-bottom:12px"><h3 style="font-size:15px">صفحة المبادرة</h3></div>
+                <div class="grid-form">
+                  <div class="field"><label>اسم المبادرة</label><input type="text" id="set_initiative_name"></div>
+                  <div class="field"><label>رابط صفحة المبادرة على فيسبوك</label><input type="url" id="set_initiative_facebook" value="https://www.facebook.com/Shubrasandi"></div>
+                </div>
+                <div class="section-head" style="text-align:right;margin:18px 0 12px"><h3 style="font-size:15px">قسم الشكاوى والاستفسارات العام</h3></div>
+                <div class="grid-form">
+                  <div class="field"><label>إظهار القسم</label><select id="set_complaints_enabled"><option value="1">مفعّل</option><option value="0">مخفي</option></select></div>
+                  <div class="field"><label>عنوان القسم</label><input type="text" id="set_complaints_title"></div>
+                  <div class="field full"><label>نص تعريفي</label><textarea id="set_complaints_text"></textarea></div>
+                  <div class="field"><label>رقم واتساب للشكاوى</label><input type="text" id="set_complaints_whatsapp"></div>
+                  <div class="field"><label>رقم الهاتف</label><input type="text" id="set_complaints_phone"></div>
+                  <div class="field full"><label>البريد الإلكتروني (اختياري)</label><input type="email" id="set_complaints_email"></div>
+                </div>
+                <div class="section-head" style="text-align:right;margin:18px 0 12px"><h3 style="font-size:15px">قسم الموسم الأول (الأرشيف)</h3></div>
+                <div class="grid-form">
+                  <div class="field"><label>إظهار القسم</label><select id="set_archive_enabled"><option value="1">مفعّل</option><option value="0">مخفي</option></select></div>
+                  <div class="field"><label>عنوان القسم</label><input type="text" id="set_archive_title"></div>
+                  <div class="field full"><label>وصف مختصر</label><input type="text" id="set_archive_note"></div>
+                  <div class="field full"><label>رابط موقع الموسم الأول</label><input type="text" id="set_archive_url" value="/old/" readonly><small style="color:var(--muted)">الموقع القديم موجود في مجلد archev ويُخدم على /old/</small></div>
+                </div>
+              </div>
+
+              <div class="tab-content" data-tab="acceptance">
+                <div class="grid-form">
+                  <div class="field"><label>إظهار قوائم المقبولين للعامة</label><select id="set_acceptance_enabled"><option value="1">مفعّل</option><option value="0">مخفي</option></select></div>
+                  <div class="field"><label>عنوان صفحة المقبولين</label><input type="text" id="set_acceptance_title"></div>
+                </div>
+                <p style="color:var(--muted);font-size:12px">لاعتماد اسم أو إخفاؤه: لوحة التحكم ← المقبولون وقوائم الأسماء.</p>
+              </div>
+
+              <div class="tab-content" data-tab="strip">
+                <div class="grid-form">
+                  <div class="field"><label>إظهار شريط الرعاة</label><select id="set_strip_enabled"><option value="1">مفعّل</option><option value="0">مخفي</option></select></div>
+                  <div class="field"><label>إيقاف حركة الشريط</label><select id="set_strip_paused"><option value="0">متحرك</option><option value="1">موقوف</option></select></div>
+                  <div class="field full"><label>سرعة الدورة (بالثواني)</label><input type="number" min="10" max="180" id="set_strip_speed"></div>
+                </div>
+              </div>
+
+              <div class="tab-content" data-tab="contact">
+                <div class="grid-form">
+                  <div class="field"><label>رابط واتساب العام</label><input type="url" id="set_contact_whatsapp" placeholder="https://wa.me/2010..."></div>
+                  <div class="field"><label>رابط تليجرام</label><input type="url" id="set_contact_telegram"></div>
+                  <div class="field"><label>رابط فيسبوك</label><input type="url" id="set_contact_facebook"></div>
+                  <div class="field"><label>البريد الإلكتروني</label><input type="email" id="set_contact_email"></div>
+                  <div class="field"><label>الهاتف</label><input type="text" id="set_contact_phone"></div>
+                  <div class="field"><label>العنوان</label><input type="text" id="set_contact_address"></div>
+                </div>
+              </div>
+
+              <div class="tab-content" data-tab="exam">
+                <div class="grid-form">
+                  <div class="field"><label>موعد الاختبارات</label><input type="date" id="set_exam_date"></div>
+                  <div class="field"><label>موعد إعلان النتائج</label><input type="date" id="set_exam_result_date"></div>
+                  <div class="field full"><label>نص العداد التنازلي</label><input type="text" id="set_exam_label"></div>
+                </div>
+              </div>
+
+              <div class="tab-content" data-tab="radio">
+                <div class="grid-form">
+                  <div class="field"><label>رابط بث الإذاعة</label><input type="url" id="set_radio_url" placeholder="https://.../stream"></div>
+                  <div class="field"><label>عنوان الإذاعة</label><input type="text" id="set_radio_title"></div>
+                  <div class="field"><label>إظهار المشغّل</label><select id="set_radio_enabled"><option value="1">نعم</option><option value="0">لا</option></select></div>
+                </div>
+              </div>
+
+              <div class="tab-content" data-tab="steps">
+                <div class="card" style="padding:16px;margin-bottom:16px">
+                  <h4 style="margin:0 0 12px">إضافة خطوة جديدة في «كيف تشارك؟»</h4>
+                  <div class="form-grid">
+                    <div class="field"><label>عنوان الخطوة</label><input type="text" id="stTitle" placeholder="مثال: استلام الاستمارة"></div>
+                    <div class="field full"><label>وصف الخطوة</label><textarea id="stDesc" placeholder="اكتب تفاصيل الخطوة هنا..." rows="2"></textarea></div>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="stAddBtn" style="margin-top:10px">+ إضافة الخطوة</button>
+                </div>
+                <div id="stList"></div>
+              </div>
+              <div class="tab-content" data-tab="inbox">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                  <h4 style="margin:0">الرسائل والشكاوى الواردة</h4>
+                  <button type="button" class="btn btn-ghost btn-sm" id="inboxRefresh">🔄 تحديث</button>
+                </div>
+                <div id="inboxList"></div>
+              </div>
+              <div class="tab-content" data-tab="sections">
+                <div class="card" style="padding:16px;margin-bottom:16px">
+                  <h4 style="margin:0 0 12px">إضافة قسم جديد في الرئيسية</h4>
+                  <div class="form-grid">
+                    <div class="field"><label>عنوان القسم</label><input type="text" id="csTitle" placeholder="مثال: شروط التحكيم"></div>
+                    <div class="field"><label>عنوان فرعي (اختياري)</label><input type="text" id="csKicker" placeholder="مثال: معلومة مهمة"></div>
+                    <div class="field"><label>أيقونة (اختياري)</label><input type="text" id="csIcon" placeholder="📌" maxlength="6"></div>
+                    <div class="field full"><label>محتوى القسم</label><textarea id="csBody" placeholder="اكتب تفاصيل القسم هنا..." rows="3"></textarea></div>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="csAddBtn" style="margin-top:10px">+ إضافة القسم</button>
+                </div>
+                <div id="csList"></div>
+              </div>
+              <div class="tab-content" data-tab="identity">
+                <div class="grid-form">
+                  <div class="field full"><label>شعار المبادرة / المسابقة</label><input type="file" id="set_logo_file" accept="image/png,image/jpeg,image/webp"><img class="preview-img" id="set_logo_preview" alt="الشعار"></div>
+                  <div class="field"><label>المظهر الافتراضي للموقع</label><select id="set_appearance_theme"><option value="auto">تلقائي حسب الجهاز</option><option value="light">فاتح</option><option value="dark">داكن</option></select></div>
+                  <div class="field"><label>إظهار الإحصائيات</label><select id="set_appearance_stats"><option value="1">نعم</option><option value="0">لا</option></select></div>
+                </div>
+              </div>
+
+              <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="submit" id="saveSettings">💾 حفظ الإعدادات</button></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- المستخدمون -->
+        <section class="panel" id="panel-users">
+          <div class="box"><div class="box-head"><h3>المستخدمون والصلاحيات</h3><div class="spacer"></div><button class="btn btn-gold btn-sm" id="addUser">＋ مستخدم جديد</button></div>
+            <div class="table-wrap"><table><thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الصلاحية</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- السجل -->
+        <section class="panel" id="panel-logs">
+          <div class="box"><div class="box-head"><h3>سجل العمليات الإدارية</h3><div class="spacer"></div><button class="btn btn-ghost btn-sm" id="refreshLogs">↻ تحديث</button></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th><th>الوقت</th></tr></thead><tbody id="logsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- النسخ الاحتياطي -->
+        <section class="panel" id="panel-backup">
+          <div class="box cols-2">
+            <div><h3>تحميل نسخة احتياطية</h3><p style="color:var(--muted);font-size:13px">يُصدّر ملفًا يحتوي على كل جداول قاعدة البيانات.</p><button class="btn btn-primary" id="downloadBackup">⬇ تحميل النسخة</button></div>
+            <div><h3>استعادة نسخة</h3><p style="color:var(--muted);font-size:13px">تحذير: سيتم استبدال البيانات الحالية بالكامل.</p><input type="file" id="restoreFile" accept="application/json"><button class="btn btn-danger" id="restoreBtn" style="margin-top:9px">♻ استعادة</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
   </div>
 
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modal">
+      <div class="modal-head"><h3 id="modalTitle"></h3><button class="x" id="modalClose">×</button></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
   <div class="toast-wrap" id="toasts"></div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-  <script src="../js/firebase-bridge.js?v=1"></script>
   <script src="../js/gh-pages-data.js?v=1"></script>
-  <script src="./admin.js?v=2"></script>
+  <script src="../js/firebase-bridge.js?v=1"></script>
+  <script src="./js/firebase-admin-api.js?v=1"></script>
+  <script src="./js/admin.js?v=5"></script>
 </body>
 </html>

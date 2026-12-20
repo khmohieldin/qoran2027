@@ -46,7 +46,7 @@
     if (!live) return d;
 
     const c = live.cfg || {};
-    for (const key of ['site', 'contact', 'radio', 'exam', 'appearance', 'acceptance', 'sponsorStrip', 'initiative', 'complaints']) {
+    for (const key of ['site', 'contact', 'radio', 'exam', 'identity', 'appearance', 'acceptance', 'sponsorStrip', 'initiative', 'complaints']) {
       if (c[key] && typeof c[key] === 'object') d[key] = { ...(d[key] || {}), ...c[key] };
     }
     if (c.archive) d.archive = { ...d.archive, title: c.archive.title || d.archive.title, note: c.archive.note || d.archive.note, url: './old/' };
