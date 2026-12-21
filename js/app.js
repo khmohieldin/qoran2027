@@ -548,3 +548,126 @@ function renderArchive() {
 }
 window.addEventListener('hashchange', () => { if ((location.hash || '').includes('archive')) renderArchive(); });
 setTimeout(() => { if ((location.hash || '').includes('archive')) renderArchive(); }, 400);
+
+
+/* ---------- بحث ذكي في قوائم المقبولين (يدعم العربية) ---------- */
+(function initAcceptedSearch() {
+  const normAr = (s) => String(s || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/عبد\s+/g, 'عبد')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+  const matchesQuery = (name, query) => {
+    const qNorm = normAr(query);
+    if (!qNorm) return true;
+    const nNorm = normAr(name);
+    const tokens = qNorm.split(' ').filter(Boolean);
+    return tokens.every((t) => nNorm.includes(t));
+  };
+
+  let allAcceptedCache = null;
+  let loadingPromise = null;
+
+  async function loadAllAccepted() {
+    if (allAcceptedCache) return allAcceptedCache;
+    if (loadingPromise) return loadingPromise;
+    loadingPromise = (async () => {
+      const levels = (state && state.levels) ? state.levels : [];
+      const rows = [];
+      let enabled = true;
+      await Promise.all(levels.map(async (lvl) => {
+        try {
+          const res = await api('/api/public/accepted?level_id=' + encodeURIComponent(lvl.id));
+          if (res && res.enabled === false) { enabled = false; return; }
+          const names = (res && res.names) || [];
+          names.forEach((n) => rows.push({ name: n.name || n, levelId: lvl.id, levelName: (res.level && res.level.name) || lvl.name }));
+        } catch { /* ignore */ }
+      }));
+      allAcceptedCache = { enabled, rows };
+      return allAcceptedCache;
+    })();
+    return loadingPromise;
+  }
+
+  const globalInput = $('#acceptedSearch');
+  const globalClear = $('#acceptedSearchClear');
+  const globalMeta = $('#acceptedSearchMeta');
+  const globalResults = $('#acceptedSearchResults');
+  const levelsGrid = $('#acceptedLevels');
+
+  if (globalInput && globalResults && globalMeta) {
+    let timer;
+    const runSearch = async () => {
+      const q = globalInput.value.trim();
+      if (globalClear) globalClear.hidden = !q;
+      if (!q) {
+        globalResults.hidden = true;
+        globalMeta.hidden = true;
+        globalResults.innerHTML = '';
+        if (levelsGrid) levelsGrid.hidden = false;
+        return;
+      }
+      if (levelsGrid) levelsGrid.hidden = true;
+      globalMeta.hidden = false;
+      globalMeta.textContent = 'جارٍ البحث...';
+      globalResults.hidden = false;
+      globalResults.innerHTML = '';
+
+      const { enabled, rows } = await loadAllAccepted();
+      if (!enabled) {
+        globalMeta.textContent = 'قوائم المقبولين مخفية حاليًا من الإدارة.';
+        return;
+      }
+      const hits = rows.filter((r) => matchesQuery(r.name, q));
+      if (!hits.length) {
+        globalMeta.textContent = `لم يُعثر على اسم مطابق لـ «${q}»`;
+        globalResults.innerHTML = '<div class="empty"><span class="big">🔎</span>لا يوجد اسم مقبول مطابق للبحث. تأكد من كتابة الاسم بشكل صحيح.</div>';
+        return;
+      }
+      globalMeta.textContent = `تم العثور على ${hits.length} ${hits.length === 1 ? 'اسم مطابق' : 'أسماء مطابقة'}`;
+      globalResults.innerHTML = hits.map((h) => `
+        <a class="accepted-search-result" href="#/level/${encodeURIComponent(h.levelId)}">
+          <div>
+            <div class="res-name">${esc(h.name)}</div>
+            <span class="res-ok">✅ مقبول في المسابقة</span>
+          </div>
+          <span class="res-level">${esc(h.levelName)}</span>
+        </a>
+      `).join('');
+    };
+
+    globalInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 180); });
+    if (globalClear) globalClear.addEventListener('click', () => { globalInput.value = ''; runSearch(); globalInput.focus(); });
+  }
+
+  // البحث داخل صفحة مستوى محدد
+  const levelInput = $('#levelSearch');
+  const levelClear = $('#levelSearchClear');
+  if (levelInput) {
+    const filterLevel = () => {
+      const q = levelInput.value.trim();
+      if (levelClear) levelClear.hidden = !q;
+      const baseNames = Array.isArray(window.__acceptedNames) ? window.__acceptedNames : [];
+      const filtered = q ? baseNames.filter((n) => matchesQuery(n, q)) : baseNames;
+      if (!filtered.length && q) {
+        $('#levelContent').innerHTML = `<div class="empty"><span class="big">🔎</span>لا يوجد اسم مطابق لـ «${esc(q)}» في هذا المستوى.</div>`;
+        return;
+      }
+      showListMode(filtered);
+      setMode('list');
+    };
+    levelInput.addEventListener('input', filterLevel);
+    if (levelClear) levelClear.addEventListener('click', () => { levelInput.value = ''; filterLevel(); levelInput.focus(); });
+    window.addEventListener('hashchange', () => {
+      if ((location.hash || '').startsWith('#/level/')) {
+        levelInput.value = '';
+        if (levelClear) levelClear.hidden = true;
+      }
+    });
+  }
+})();

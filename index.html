@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=5">
+  <link rel="stylesheet" href="./css/style.css?v=6">
   <script>
     (function(){
       try {
@@ -189,7 +189,16 @@
     <!-- المقبولون (اختيار المستوى) -->
     <section class="view" id="view-accepted">
       <div class="section"><div class="container">
-        <div class="section-head"><span class="kicker">قوائم المقبولين</span><h2 id="acceptedHeading">المقبولون في المسابقة</h2><p>اختر المستوى لعرض أسماء المقبولين</p></div>
+        <div class="section-head"><span class="kicker">قوائم المقبولين</span><h2 id="acceptedHeading">المقبولون في المسابقة</h2><p>ابحث باسمك مباشرة أو اختر المستوى لعرض أسماء المقبولين</p></div>
+        <div class="accepted-search-wrap">
+          <div class="accepted-search-box">
+            <span class="search-ic" aria-hidden="true">🔍</span>
+            <input type="search" id="acceptedSearch" placeholder="ابحث باسمك (مثال: محمد عامر)..." autocomplete="off">
+            <button type="button" class="search-clear" id="acceptedSearchClear" hidden aria-label="مسح البحث">×</button>
+          </div>
+          <div class="accepted-search-meta" id="acceptedSearchMeta" hidden></div>
+          <div id="acceptedSearchResults" hidden></div>
+        </div>
         <div class="grid grid-3" id="acceptedLevels"></div>
       </div></div>
     </section>
@@ -198,6 +207,13 @@
     <section class="view" id="view-level">
       <div class="section"><div class="container">
         <div class="section-head"><span class="kicker">قائمة المقبولين</span><h2 id="levelTitle">المقبولون</h2><p id="levelSubtitle"></p></div>
+        <div class="accepted-search-wrap" style="margin-bottom:14px">
+          <div class="accepted-search-box">
+            <span class="search-ic" aria-hidden="true">🔍</span>
+            <input type="search" id="levelSearch" placeholder="ابحث داخل هذا المستوى..." autocomplete="off">
+            <button type="button" class="search-clear" id="levelSearchClear" hidden aria-label="مسح البحث">×</button>
+          </div>
+        </div>
         <div class="view-switch">
           <button class="btn btn-ghost btn-sm active" id="modeList">📋 القائمة الكاملة</button>
           <button class="btn btn-ghost btn-sm" id="modeTicker">✨ شريط الأسماء</button>
@@ -340,6 +356,6 @@
   <script src="./js/gh-pages-data.js?v=1"></script>
   <script src="./js/static-api.js?v=2"></script>
   <script src="./js/firebase-bridge.js?v=1"></script>
-  <script src="./js/app.js?v=6"></script>
+  <script src="./js/app.js?v=7"></script>
 </body>
 </html>

@@ -946,3 +946,46 @@ h1, h2, h3, h4, strong, label, .nav a, .btn {
     padding-bottom: 12px;
   }
 }
+
+
+/* ==========================================================================
+   Smart Search for Accepted Participants
+   ========================================================================== */
+.accepted-search-wrap { max-width: 640px; margin: 0 auto 24px; }
+.accepted-search-box {
+  position: relative; display: flex; align-items: center;
+  background: var(--surface); border: 2px solid var(--line);
+  border-radius: 999px; padding: 4px 16px; box-shadow: var(--shadow);
+  transition: border-color .2s, box-shadow .2s;
+}
+.accepted-search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(245, 179, 1, 0.18), var(--shadow);
+}
+.accepted-search-box .search-ic { font-size: 18px; margin-inline-end: 10px; opacity: .75; }
+.accepted-search-box input {
+  flex: 1; border: 0; background: transparent; color: var(--ink);
+  font-size: 15px; font-weight: 700; padding: 10px 4px; outline: none; min-width: 0;
+}
+.accepted-search-box .search-clear {
+  border: 0; background: var(--surface-alt); color: var(--muted);
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  font-size: 18px; line-height: 1; display: grid; place-items: center; flex: none;
+}
+.accepted-search-meta {
+  text-align: center; font-size: 13px; color: var(--muted); margin: 10px 0 8px; font-weight: 700;
+}
+.accepted-search-result {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 13px 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+  transition: transform .15s, border-color .15s;
+}
+.accepted-search-result:hover { transform: translateY(-2px); border-color: var(--accent); }
+.accepted-search-result .res-name { font-size: 15px; font-weight: 800; color: var(--ink); }
+.accepted-search-result .res-level {
+  flex: none; padding: 4px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--primary-800); font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+[data-theme="dark"] .accepted-search-result .res-level { color: var(--accent-light); background: rgba(255,196,46,.16); }
+.accepted-search-result .res-ok { color: var(--success); font-size: 12px; font-weight: 800; display: block; margin-top: 2px; }

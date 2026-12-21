@@ -213,7 +213,7 @@ async function loadParticipants() {
   const q = new URLSearchParams({ q: val('pSearch'), level_id: $('#pLevel').value, status: $('#pStatus').value, sort: $('#pSort').value, page: String(pPage), perPage: '20' });
   const { participants: rows, total, pages, page } = await api('/api/admin/participants?' + q);
   $('#participantsBody').innerHTML = rows.length ? rows.map((r) => `<tr>
-    <td data-label="الصورة">${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="">` : '<div class="thumb" style="display:grid;place-items:center">👤</div>'}</td>
+    <td data-label="الصورة">${r.photo ? `<img class="thumb photo-clickable" src="${esc(r.photo)}" data-zoom-src="${esc(r.photo)}" data-zoom-cap="${esc(r.full_name)}" title="اضغط للتكبير" alt="${esc(r.full_name)}">` : '<div class="thumb" style="display:grid;place-items:center">👤</div>'}</td>
     <td data-label="الاسم"><strong>${esc(r.full_name)}</strong></td><td data-label="المستوى">${esc(r.level_name || '—')}</td>
     <td data-label="الهاتف" dir="ltr">${esc(r.phone || '—')}</td><td data-label="الشيخ">${esc(r.teacher_name || '—')}</td>
     <td data-label="الحالة"><span class="pill ${statusClass(r.status)}">${esc(r.status)}</span></td><td data-label="التاريخ">${fmt(r.created_at)}</td>
@@ -249,7 +249,7 @@ async function participantAction(act, id) {
   if (act === 'view') {
     const { participant: p } = await api('/api/admin/participants/' + id);
     const f = (l, v) => `<div><small>${l}</small><strong>${esc(v || '—')}</strong></div>`;
-    openModal({ title: 'بيانات المتسابق', body: `${p.photo ? `<img src="${esc(p.photo)}" alt="" style="max-width:120px;border-radius:11px;margin-bottom:12px">` : ''}
+    openModal({ title: 'بيانات المتسابق', body: `${p.photo ? `<img class="photo-clickable" src="${esc(p.photo)}" data-zoom-src="${esc(p.photo)}" data-zoom-cap="${esc(p.full_name)}" title="اضغط للتكبير" alt="${esc(p.full_name)}" style="max-width:140px;border-radius:11px;margin-bottom:12px">` : ''}
       <div class="detail-grid">${f('الاسم الرباعي', p.full_name)}${f('المستوى', p.level_name)}${f('تاريخ الميلاد', p.birth_date)}${f('الهاتف', p.phone)}
       ${f('واتساب', p.whatsapp)}${f('ولي الأمر', p.guardian_phone)}${f('العنوان', p.address)}${f('الشيخ', p.teacher_name)}
       ${f('هاتف الشيخ', p.teacher_phone)}${f('الحالة', p.status)}${f('معتمد في القائمة', p.accepted ? 'نعم' : 'لا')}
@@ -854,4 +854,30 @@ $('#restoreBtn').onclick = () => {
   });
 
   loadSteps();
+})();
+
+
+/* ---------- تكبير الصور الشخصية في لوحة التحكم ---------- */
+(function initAdminPhotoLightbox() {
+  const lb = document.createElement('div');
+  lb.className = 'admin-lightbox';
+  lb.hidden = true;
+  lb.innerHTML = '<button type="button" class="admin-lightbox-close" aria-label="إغلاق">×</button><img alt=""><div class="admin-lightbox-cap"></div>';
+  document.body.appendChild(lb);
+
+  const img = lb.querySelector('img');
+  const cap = lb.querySelector('.admin-lightbox-cap');
+  const closeBtn = lb.querySelector('.admin-lightbox-close');
+  const close = () => { lb.hidden = true; img.src = ''; };
+
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-zoom-src]');
+    if (!target) return;
+    img.src = target.dataset.zoomSrc;
+    cap.textContent = target.dataset.zoomCap || '';
+    lb.hidden = false;
+  });
+  closeBtn.addEventListener('click', close);
+  lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lb.hidden) close(); });
 })();
