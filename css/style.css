@@ -989,3 +989,44 @@ h1, h2, h3, h4, strong, label, .nav a, .btn {
 }
 [data-theme="dark"] .accepted-search-result .res-level { color: var(--accent-light); background: rgba(255,196,46,.16); }
 .accepted-search-result .res-ok { color: var(--success); font-size: 12px; font-weight: 800; display: block; margin-top: 2px; }
+
+
+/* ==========================================================================
+   PWA Install Box & Guide Modal (Android & iPhone)
+   ========================================================================== */
+.pwa-footer-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  flex-wrap: wrap; padding: 18px 20px; margin-bottom: 24px;
+  border-radius: 18px; border: 1px solid rgba(255, 215, 94, 0.35);
+  background: linear-gradient(135deg, rgba(117, 72, 224, 0.25), rgba(245, 179, 1, 0.12));
+}
+.pwa-box-info { display: flex; align-items: center; gap: 14px; flex: 1 1 280px; }
+.pwa-icon { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; border: 2px solid var(--accent-light); flex: none; }
+.pwa-box-info h3 { margin: 0 0 4px; color: var(--accent-light); font-size: 16px; }
+.pwa-box-info p { margin: 0; color: rgba(255,255,255,.85); font-size: 13px; }
+.pwa-box-actions { display: flex; gap: 10px; flex-wrap: nowrap; }
+@media (max-width: 640px) {
+  .pwa-box-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pwa-box-actions .btn { width: 100%; padding: 10px 8px; font-size: 12.5px; }
+}
+
+.pwa-modal {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(9, 6, 21, 0.82);
+  backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 18px;
+}
+.pwa-modal[hidden] { display: none !important; }
+.pwa-modal-card {
+  position: relative; width: min(94vw, 420px); background: var(--surface); color: var(--ink);
+  border-radius: 20px; padding: 24px 20px 20px; text-align: center;
+  border-top: 4px solid var(--accent); box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+.pwa-modal-close {
+  position: absolute; top: 10px; left: 10px; width: 34px; height: 34px;
+  border-radius: 50%; border: 1px solid var(--line); background: var(--surface-alt);
+  color: var(--ink); font-size: 20px; cursor: pointer; display: grid; place-items: center;
+}
+.pwa-modal-icon { width: 68px; height: 68px; border-radius: 16px; object-fit: cover; margin: 0 auto 10px; border: 2px solid var(--accent); }
+.pwa-modal-card h3 { margin: 0 0 10px; color: var(--primary-800); font-size: 19px; }
+[data-theme="dark"] .pwa-modal-card h3 { color: var(--accent-light); }
+.pwa-steps { text-align: right; margin: 0; padding: 0 18px 0 0; line-height: 2; font-size: 14px; }
+.pwa-steps li { margin-bottom: 6px; }

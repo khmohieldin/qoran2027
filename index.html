@@ -9,12 +9,18 @@
   <meta property="og:description" content="مسابقة قرآن كريم لتنمية الحفظ والتدبر، تنظيم مبادرة شباب شبراسندي الحديثة. مساحة للشباب يتنافسون في حفظ كتاب الله على مستويات متدرجة، يرافقهم مشايخ ومعلمون أفاض">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#241056">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="رتل وارتق">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   
   <link rel="icon" href="./logo.jpg?v=1" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=6">
+  <link rel="stylesheet" href="./css/style.css?v=7">
   <script>
     (function(){
       try {
@@ -319,6 +325,19 @@
   </main>
 
   <footer class="site-footer">
+    <div class="container pwa-footer-box" id="appDownloadBox">
+      <div class="pwa-box-info">
+        <img src="./icons/icon-192.png" alt="تطبيق رتل وارتق" class="pwa-icon">
+        <div>
+          <h3>📲 ثبّت تطبيق رتل وارتق على هاتفك</h3>
+          <p>افتح المسابقة بضغطة واحدة بملء الشاشة على الأندرويد والآيفون — مجانًا وبدون متجر</p>
+        </div>
+      </div>
+      <div class="pwa-box-actions">
+        <button type="button" class="btn btn-gold" id="installAndroidBtn">🤖 تثبيت للأندرويد</button>
+        <button type="button" class="btn btn-outline" id="installIosBtn">🍎 تثبيت للآيفون</button>
+      </div>
+    </div>
     <div class="footer-inner">
       <div>
         <h3>رتل وارتق</h3>
@@ -348,6 +367,16 @@
     <a href="#/results" data-view="results"><span>🏆</span><small>النتائج</small></a>
   </nav>
 
+  <div class="pwa-modal" id="pwaGuideModal" hidden>
+    <div class="pwa-modal-card">
+      <button type="button" class="pwa-modal-close" id="pwaModalClose" aria-label="إغلاق">×</button>
+      <img src="./icons/icon-192.png" alt="رتل وارتق" class="pwa-modal-icon">
+      <h3 id="pwaModalTitle">تثبيت التطبيق</h3>
+      <div id="pwaModalBody"></div>
+      <button type="button" class="btn btn-gold" id="pwaModalOk" style="width:100%;margin-top:12px">فهمت</button>
+    </div>
+  </div>
+
   <div class="toast-wrap" id="toasts"></div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -356,6 +385,6 @@
   <script src="./js/gh-pages-data.js?v=1"></script>
   <script src="./js/static-api.js?v=2"></script>
   <script src="./js/firebase-bridge.js?v=1"></script>
-  <script src="./js/app.js?v=7"></script>
+  <script src="./js/app.js?v=8"></script>
 </body>
 </html>

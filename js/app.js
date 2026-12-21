@@ -671,3 +671,77 @@ setTimeout(() => { if ((location.hash || '').includes('archive')) renderArchive(
     });
   }
 })();
+
+
+/* ---------- تثبيت التطبيق (PWA للأندرويد والآيفون) ---------- */
+(function initPWA() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    });
+  }
+
+  let deferredPrompt = null;
+  const androidBtn = $('#installAndroidBtn');
+  const iosBtn = $('#installIosBtn');
+  const modal = $('#pwaGuideModal');
+  const mTitle = $('#pwaModalTitle');
+  const mBody = $('#pwaModalBody');
+  const mClose = $('#pwaModalClose');
+  const mOk = $('#pwaModalOk');
+  const closeModal = () => { if (modal) modal.hidden = true; };
+  const openModal = (title, html) => {
+    if (!modal) return;
+    if (mTitle) mTitle.textContent = title;
+    if (mBody) mBody.innerHTML = html;
+    modal.hidden = false;
+  };
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (androidBtn) androidBtn.textContent = '⬇ تثبيت التطبيق الآن';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    toast('تم تثبيت تطبيق رتل وارتق على جهازك ✅');
+  });
+
+  if (androidBtn) {
+    androidBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') toast('جارٍ تثبيت التطبيق...');
+        deferredPrompt = null;
+        return;
+      }
+      openModal('تثبيت التطبيق على أندرويد', `
+        <ol class="pwa-steps">
+          <li>افتح الموقع من متصفح <strong>Chrome</strong>.</li>
+          <li>اضغط على قائمة <strong>⋮</strong> (الثلاث نقاط أعلى الشاشة).</li>
+          <li>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«الإضافة إلى الشاشة الرئيسية»</strong>.</li>
+          <li>اضغط <strong>تثبيت</strong> ليظهر التطبيق بأيقونته على هاتفك فورًا.</li>
+        </ol>
+      `);
+    });
+  }
+
+  if (iosBtn) {
+    iosBtn.addEventListener('click', () => {
+      openModal('تثبيت التطبيق على آيفون', `
+        <ol class="pwa-steps">
+          <li>افتح الموقع من متصفح <strong>Safari</strong>.</li>
+          <li>اضغط على زر <strong>المشاركة ⬆️</strong> أسفل الشاشة.</li>
+          <li>مرّر للأسفل واختر <strong>«إضافة إلى الصفحة الرئيسية» (Add to Home Screen)</strong>.</li>
+          <li>اضغط <strong>إضافة (Add)</strong> ليظهر التطبيق على شاشة الآيفون بملء الشاشة.</li>
+        </ol>
+      `);
+    });
+  }
+
+  if (mClose) mClose.addEventListener('click', closeModal);
+  if (mOk) mOk.addEventListener('click', closeModal);
+  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+})();
