@@ -1290,6 +1290,20 @@ h1, h2, h3, h4, strong, label, .nav a, .btn {
 /* إخفاء الشكل النص الدائري خلف شعار الـ Hero */
 .hero-logo-wrap::before { display:none !important; }
 
+/* زر صفحة السنبلاوين وتمي الأمديد في الرئيسية */
+.sinb-banner-wrap { padding:18px 14px 0; }
+.sinb-banner {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  background:linear-gradient(135deg,var(--primary-900),var(--primary-700));
+  color:#fff; border:2px solid var(--accent); border-radius:18px;
+  padding:16px 20px; font-weight:800; font-size:20px; text-decoration:none;
+  box-shadow:var(--shadow); transition:transform .18s, box-shadow .18s;
+}
+.sinb-banner span { font-size:14px; font-weight:700; color:var(--accent-light); }
+.sinb-banner:hover { transform:translateY(-2px); }
+.sinb-banner:active { transform:scale(.99); }
+@media (max-width:640px) { .sinb-banner { font-size:17px; padding:14px 16px; } .sinb-banner span { font-size:12.5px; } }
+
 /* ==========================================================================
    الثيم الثالث «نيون»: زيتوني غامق × ليموني ساطع (كمرجع الصورة)
    ========================================================================== */
