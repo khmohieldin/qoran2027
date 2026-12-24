@@ -2,13 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>رتل وارتق | الموسم الثاني</title>
   <meta name="description" content="مسابقة قرآن كريم لتنمية الحفظ والتدبر، تنظيم مبادرة شباب شبراسندي الحديثة. مساحة للشباب يتنافسون في حفظ كتاب الله على مستويات متدرجة، يرافقهم مشايخ ومعلمون أفاض">
   <meta property="og:title" content="رتل وارتق | الموسم الثاني">
   <meta property="og:description" content="مسابقة قرآن كريم لتنمية الحفظ والتدبر، تنظيم مبادرة شباب شبراسندي الحديثة. مساحة للشباب يتنافسون في حفظ كتاب الله على مستويات متدرجة، يرافقهم مشايخ ومعلمون أفاض">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#241056">
+  <meta name="theme-color" content="#2a0e44">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,13 +20,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=7">
+  <link rel="stylesheet" href="./css/style.css?v=35">
   <script>
     (function(){
       try {
         var saved = localStorage.getItem('qan_theme') || 'auto';
         var dark = saved === 'dark' || (saved === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', ['light', 'dark', 'neon', 'gold', 'crimson'].includes(saved) ? saved : (dark ? 'dark' : 'light'));
+        var fp = Number(localStorage.getItem('qan_font_size') || 100);
+        if (fp <= 3) fp = [100, 112, 125, 138][fp] || 100;
+        fp = Math.min(200, Math.max(100, Math.round(fp / 5) * 5));
+        document.documentElement.setAttribute('data-fontpct', String(fp));
       } catch(e) { document.documentElement.setAttribute('data-theme','light'); }
     })();
   </script>
@@ -55,6 +59,27 @@
         <a id="navInitiative" href="https://www.facebook.com/Shubrasandi" target="_blank" rel="noopener">صفحة المبادرة</a>
         <a id="navArchive" href="./old/">الموسم الأول</a>
       </nav>
+      <span class="font-wrap">
+        <button class="theme-pill font-pill" id="fontSizeBtn" title="حجم الخط" aria-label="تغيير حجم الخط" aria-haspopup="dialog"><span class="font-ico" aria-hidden="true"><b>A</b><i>+</i></span></button>
+        <div class="font-panel" id="fontPanel" hidden role="dialog" aria-label="حجم الخط">
+          <div class="font-panel-head"><strong>حجم الخط</strong><span id="fontPct">100%</span></div>
+          <div class="font-presets" role="group" aria-label="مقاسات جاهزة">
+            <button type="button" class="font-preset" data-pct="100"><span class="pa" style="font-size:13px">Aa</span>عادي</button>
+            <button type="button" class="font-preset" data-pct="125"><span class="pa" style="font-size:17px">Aa</span>كبير</button>
+            <button type="button" class="font-preset" data-pct="150"><span class="pa" style="font-size:23px">Aa</span>ضخم</button>
+          </div>
+          <div class="font-slider-row">
+            <span aria-hidden="true" style="font-size:13px">A</span>
+            <input type="range" id="fontRange" min="100" max="200" step="5" value="100" aria-label="حجم الخط">
+            <span class="font-big" aria-hidden="true">A</span>
+          </div>
+          <p class="font-sample">بسم الله الرحمن الرحيم</p>
+          <div class="font-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="fontReset">إعادة تعيين</button>
+            <button type="button" class="btn btn-gold btn-sm" id="fontDone">تم</button>
+          </div>
+        </div>
+      </span>
       <button class="theme-pill" id="themeToggle" title="تغيير المظهر" aria-label="تغيير المظهر">
         <svg class="sun-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="moon-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -86,6 +111,26 @@
               <span>اكتشف رحلة المسابقة</span>
               <i class="scroll-arrow">↓</i>
             </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط الرعاة المتحرك (في الواجهة) -->
+      <div class="marquee-section" id="marqueeSection" hidden>
+        <div class="marquee-head">🤝 شركاء المسابقة وداعموها</div>
+        <div class="marquee"><div class="marquee-track" id="marqueeTrack"></div></div>
+      </div>
+
+      <!-- خدمات سريعة -->
+      <div class="quick-services">
+        <div class="container">
+          <div class="quick-grid">
+            <a class="quick-tile quick-tile--hero" href="#/forms"><span class="quick-hero-text"><span class="quick-ic">📄</span><strong>استمارة الاشتراك</strong><small>أماكن استلامها ومعاينة النموذج</small></span><img class="quick-hero-img" src="./form-sample.jpg" alt="نموذج الاستمارة الورقية" loading="lazy"></a>
+            <a class="quick-tile" href="#/accepted"><span class="quick-ic">✅</span><strong>المقبولون</strong><small>ابحث باسمك</small></a>
+            <a class="quick-tile" href="#/levels"><span class="quick-ic">🏅</span><strong>المستويات</strong><small>3 ↔ 30 جزءًا</small></a>
+            <a class="quick-tile" href="#/results"><span class="quick-ic">🏆</span><strong>النتائج</strong><small>بعد الاختبارات</small></a>
+            <a class="quick-tile" href="#/news"><span class="quick-ic">📰</span><strong>الأخبار</strong><small>آخر الإعلانات</small></a>
+            <a class="quick-tile" href="#/contact"><span class="quick-ic">💬</span><strong>تواصل معنا</strong><small>اتصال وواتساب</small></a>
           </div>
         </div>
       </div>
@@ -137,12 +182,6 @@
           <div class="section-head"><span class="kicker">جذور المسابقة</span><h2>المبادرة والمواسم السابقة</h2><p>تعرف على المبادرة وتابع ما تحقق في المواسم الماضية</p></div>
           <div class="grid grid-2" id="homeExtra"></div>
         </div>
-      </div>
-
-      <!-- شريط الرعاة المتحرك -->
-      <div class="marquee-section" id="marqueeSection" hidden>
-        <div class="marquee-head">🤝 شركاء المسابقة وداعموها</div>
-        <div class="marquee"><div class="marquee-track" id="marqueeTrack"></div></div>
       </div>
 
       <div id="customSectionsHome"></div>
@@ -334,7 +373,7 @@
         </div>
       </div>
       <div class="pwa-box-actions">
-        <button type="button" class="btn btn-gold" id="installAndroidBtn">🤖 تثبيت للأندرويد</button>
+        <button type="button" class="btn btn-gold" id="installAndroidBtn">⬇️ تثبيت التطبيق الآن!</button>
         <button type="button" class="btn btn-outline" id="installIosBtn">🍎 تثبيت للآيفون</button>
       </div>
     </div>
@@ -385,6 +424,6 @@
   <script src="./js/gh-pages-data.js?v=1"></script>
   <script src="./js/static-api.js?v=2"></script>
   <script src="./js/firebase-bridge.js?v=1"></script>
-  <script src="./js/app.js?v=8"></script>
+  <script src="./js/app.js?v=18"></script>
 </body>
 </html>

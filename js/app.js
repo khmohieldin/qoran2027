@@ -37,21 +37,57 @@ function toast(message, type = '') {
 /* ---------- المظهر ---------- */
 const THEME_ORDER = ['light', 'dark', 'auto'];
 function applyTheme(mode) {
-  const dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const theme = ['light', 'dark', 'neon', 'gold', 'crimson'].includes(mode) ? mode : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
   const btn = $('#themeToggle');
-  if (btn) btn.classList.toggle('is-dark', dark);
+  if (btn) btn.classList.toggle('is-dark', theme !== 'light');
 }
 function currentTheme() {
   try { return localStorage.getItem('qan_theme') || state?.appearance?.theme || 'auto'; } catch { return 'auto'; }
 }
 $('#themeToggle').addEventListener('click', () => {
-  const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme()) + 1) % THEME_ORDER.length];
+  const ORDER = ['light', 'dark', 'neon', 'gold', 'crimson'];
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length] || 'light';
   try { localStorage.setItem('qan_theme', next); } catch { /* ignore */ }
   applyTheme(next);
-  toast(`المظهر: ${({ light: 'فاتح', dark: 'داكن', auto: 'تلقائي' })[next]}`);
+  toast('المظهر: ' + ({ light: 'فاتح', dark: 'داكن', neon: 'نيون', gold: 'أسود/أصفر', crimson: 'أحمر' })[next]);
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (currentTheme() === 'auto') applyTheme('auto'); });
+
+/* ---------- حجم الخط بالسحب ---------- */
+function fontPct() {
+  try {
+    let v = Number(localStorage.getItem('qan_font_size') || 100);
+    if (v <= 3) v = [100, 112, 125, 138][v] || 100;
+    return Math.min(200, Math.max(100, Math.round(v / 5) * 5));
+  } catch { return 100; }
+}
+function applyFontPct(pct, save = true) {
+  pct = Math.min(200, Math.max(100, Math.round(Number(pct) / 5) * 5));
+  document.documentElement.setAttribute('data-fontpct', String(pct));
+  const r = $('#fontRange'); if (r) { r.value = pct; r.style.setProperty('--fill', ((pct - 100) / 100 * 100) + '%'); }
+  const l = $('#fontPct'); if (l) l.textContent = pct + '%';
+  const b = $('#fontSizeBtn');
+  if (b) b.title = 'حجم الخط: ' + pct + '%';
+  $$('.font-preset').forEach((p) => p.classList.toggle('active', Number(p.dataset.pct) === pct));
+  if (save) { try { localStorage.setItem('qan_font_size', String(pct)); } catch { /* ignore */ } }
+  return pct;
+}
+applyFontPct(fontPct(), false);
+const fontPanel = $('#fontPanel');
+$('#fontSizeBtn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!fontPanel) return;
+  fontPanel.hidden = !fontPanel.hidden;
+  if (!fontPanel.hidden) $('#fontRange')?.focus();
+});
+$('#fontRange')?.addEventListener('input', (e) => applyFontPct(Number(e.target.value)));
+$('#fontReset')?.addEventListener('click', () => applyFontPct(100));
+$$('.font-preset').forEach((p) => p.addEventListener('click', () => applyFontPct(Number(p.dataset.pct))));
+$('#fontDone')?.addEventListener('click', () => { if (fontPanel) fontPanel.hidden = true; toast('حجم الخط: ' + fontPct() + '%'); });
+document.addEventListener('click', (e) => { if (fontPanel && !fontPanel.hidden && !e.target.closest('.font-wrap')) fontPanel.hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fontPanel) fontPanel.hidden = true; });
 
 /* ---------- العداد ---------- */
 let countdownTimer = null;
@@ -84,7 +120,7 @@ function levelCard(level) {
 }
 function newsCard(item) {
   return `<article class="card news-card">
-    <div class="meta"><span class="tag">${esc(item.type || 'خبر')}</span><span>${fmtDate(item.created_at)}</span></div>
+    <div class="meta"><span class="tag${item.type === 'عاجل' ? ' tag-hot' : ''}">${esc(item.type || 'خبر')}</span><span>${fmtDate(item.created_at)}</span></div>
     <h3>${esc(item.title)}</h3><p>${esc(item.body)}</p>
     ${item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy" style="border-radius:10px;margin-top:10px;max-height:170px;width:100%;object-fit:cover">` : ''}
   </article>`;
@@ -126,9 +162,21 @@ function renderHome() {
     $('#siteLogo').src = state.identity.logo; $('#siteLogo').hidden = false; $('#logoFallback').hidden = true;
   }
   if (state.appearance && state.appearance.showStats) {
-    $('#heroStats').innerHTML = `<div><b>${state.stats.total}</b><span>متسابق مسجل</span></div>
-      <div><b>${state.levels.length}</b><span>مستوى حفظ</span></div>
-      <div><b>${state.stats.winners}</b><span>فائز مُكرَّم</span></div>`;
+    $('#heroStats').innerHTML = `<div><b data-count="${state.stats.total}">0</b><span>متسابق مسجل</span></div>
+      <div><b data-count="${state.levels.length}">0</b><span>مستوى حفظ</span></div>
+      <div><b data-count="${state.stats.winners}">0</b><span>فائز مُكرَّم</span></div>`;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $$('#heroStats b[data-count]').forEach((el) => {
+      const target = Number(el.dataset.count) || 0;
+      if (reduceMotion || !target) { el.textContent = target; return; }
+      const t0 = performance.now(), dur = 900;
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
   }
   startCountdown(state.exam && state.exam.date, state.exam && state.exam.label);
 
@@ -149,10 +197,23 @@ function renderHome() {
   // شريط الرعاة المتحرك
   const strip = state.sponsorStrip || {};
   const sec = $('#marqueeSection');
-  if (strip.enabled !== false && state.sponsors.length) {
+  if (strip.enabled !== false) {
     sec.hidden = false;
-    const one = state.sponsors.map((s) => `<a class="marquee-logo" href="#/sponsor/${s.id}">${s.logo ? `<img src="${esc(s.logo)}" alt="${esc(s.name)}" loading="lazy">` : `<span>${esc(s.name)}</span>`}</a>`).join('');
-    $('#marqueeTrack').innerHTML = one + one;
+    const head = sec.querySelector('.marquee-head');
+    if (state.sponsors.length) {
+      if (head) head.textContent = '🤝 شركاء المسابقة وداعموها';
+      const logoA = (s, dup) => `<a class="marquee-logo" href="#/sponsor/${s.id}"${dup ? ' aria-hidden="true" tabindex="-1"' : ''}>${s.logo ? `<img src="${esc(s.logo)}" alt="${dup ? '' : esc(s.name)}" loading="eager" decoding="async">` : `<span>${esc(s.name)}</span>`}</a>`;
+      const reps = Math.max(1, Math.ceil(4 / state.sponsors.length));
+      const half = state.sponsors.map((s) => logoA(s, false)).join('').repeat(reps);
+      const halfDup = state.sponsors.map((s) => logoA(s, true)).join('').repeat(reps);
+      $('#marqueeTrack').innerHTML = half + halfDup;
+    } else {
+      if (head) head.textContent = '🤝 رعاة الموسم الثاني — قريبًا';
+      const soonTile = (dup) => `<span class="marquee-logo marquee-soon"${dup ? ' aria-hidden="true"' : ''}><span class="soon-badge">قريبًا</span><span class="soon-name">شعار الراعي هنا</span></span>`;
+      const seq = soonTile(false).repeat(4);
+      const seqDup = soonTile(true).repeat(4);
+      $('#marqueeTrack').innerHTML = seq + seqDup;
+    }
     $('#marqueeTrack').style.setProperty('--marquee-speed', `${strip.speed || 38}s`);
     $('#marqueeTrack').classList.toggle('paused', !!strip.paused);
   } else sec.hidden = true;

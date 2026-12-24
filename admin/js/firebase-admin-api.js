@@ -86,6 +86,37 @@
     });
   }
 
+  // ---------- بنك المسابقة: صلاحيات على مستوى البريد الإلكتروني ----------
+  async function financeMeta(db) {
+    const snap = await db.collection('config').doc('finance').get();
+    const d = snap.exists ? snap.data() : {};
+    return {
+      openingBalance: num(d.openingBalance),
+      allowedEmails: Array.isArray(d.allowedEmails) ? d.allowedEmails.map((x) => String(x).toLowerCase()) : [],
+      superAdminEmail: String(d.superAdminEmail || '').toLowerCase()
+    };
+  }
+  async function financeAuth(db) {
+    const u = currentUser();
+    if (!u) return { ok: false, isSuper: false, meta: null, email: '' };
+    let meta = await financeMeta(db);
+    const email = String(u.username || '').toLowerCase();
+    // أول دخول بعد النشر: إنشاء مستند الصلاحيات وتعيين المدير العام الحالي تلقائيًا
+    if (!meta.superAdminEmail) {
+      try {
+        await db.collection('config').doc('finance').set({
+          superAdminEmail: email,
+          allowedEmails: meta.allowedEmails || [],
+          openingBalance: meta.openingBalance || 0
+        }, { merge: true });
+        meta = await financeMeta(db);
+      } catch { /* القواعد بتمنع الإنشاء لو فيه مدير عام متسجل أصلًا */ }
+    }
+    const isSuper = meta.superAdminEmail === email;
+    const canView = isSuper || meta.allowedEmails.includes(email);
+    return { ok: canView, isSuper, meta, email };
+  }
+
   // مزامنة البيانات العامة فقط (المستويات + أسماء المقبولين + النتائج المنشورة + الإحصائيات) للموقع العام
   async function syncPublicSummary(cfgOverride) {
     const db = getDb();
@@ -552,6 +583,73 @@
       if ((m = p.match(/^\/api\/admin\/complaints\/([^/]+)$/)) && method === 'DELETE') {
         await db.collection('complaints').doc(decodeURIComponent(m[1])).delete();
         return jsonResp({ ok: true, deleted: true });
+      }
+
+      // ---------- بنك المسابقة ----------
+      if (p.startsWith('/api/admin/finance')) {
+        const db = getDb();
+        const auth = await financeAuth(db);
+        if (p === '/api/admin/finance/meta' && method === 'GET') {
+          if (!auth.ok) return jsonResp({ ok: false, error: 'غير مصرح لك بالاطلاع على بنك المسابقة' }, 403);
+          return jsonResp({ ok: true, canView: true, isSuper: auth.isSuper, openingBalance: auth.meta.openingBalance, allowedEmails: auth.meta.allowedEmails, superAdminEmail: auth.meta.superAdminEmail, myEmail: auth.email });
+        }
+        if (p === '/api/admin/finance/access' && method === 'PUT') {
+          if (!auth.isSuper) return jsonResp({ ok: false, error: 'إدارة المسموح لهم للمدير العام فقط' }, 403);
+          const body = parseBody(options);
+          const allowed = [...new Set((body.allowedEmails || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
+          await db.collection('config').doc('finance').set({
+            superAdminEmail: auth.meta.superAdminEmail || auth.email,
+            allowedEmails: allowed,
+            openingBalance: num(body.openingBalance, auth.meta.openingBalance)
+          }, { merge: true });
+          await addLog('finance_access_update', allowed.join(', '));
+          return jsonResp({ ok: true });
+        }
+        if (!auth.ok) return jsonResp({ ok: false, error: 'غير مصرح لك بالاطلاع على بنك المسابقة' }, 403);
+        if (p === '/api/admin/finance' && method === 'GET') {
+          const entries = (await readCollection('finance_entries')).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id) - Number(a.id));
+          return jsonResp({ ok: true, entries, openingBalance: auth.meta.openingBalance });
+        }
+        if (p === '/api/admin/finance' && method === 'POST') {
+          const body = parseBody(options);
+          const amount = num(body.amount);
+          if (!['in', 'out'].includes(body.type) || !(amount > 0) || !String(body.title || '').trim()) {
+            return jsonResp({ ok: false, error: 'النوع والمبلغ والوصف مطلوبة وبشكل صحيح' }, 400);
+          }
+          const id = Date.now();
+          await db.collection('finance_entries').doc(String(id)).set({
+            id, type: body.type, amount, title: String(body.title).trim(),
+            reason: String(body.reason || '').trim(), notes: String(body.notes || '').trim(),
+            date: String(body.date || new Date().toISOString().slice(0, 10)),
+            created_by: auth.email, created_at: nowStr()
+          });
+          await addLog('finance_create', `${body.type === 'in' ? 'وارد' : 'صادر'} ${amount}: ${body.title}`);
+          return jsonResp({ ok: true, id });
+        }
+        const fm = p.match(/^\/api\/admin\/finance\/([^/]+)$/);
+        if (fm) {
+          const fid = decodeURIComponent(fm[1]);
+          const ref = db.collection('finance_entries').doc(fid);
+          if (method === 'PUT') {
+            const cur = await ref.get();
+            if (!cur.exists) return jsonResp({ ok: false, error: 'العملية غير موجودة' }, 404);
+            const body = parseBody(options);
+            const amount = num(body.amount);
+            if (!['in', 'out'].includes(body.type) || !(amount > 0)) return jsonResp({ ok: false, error: 'بيانات العملية غير صحيحة' }, 400);
+            await ref.update({
+              type: body.type, amount, title: String(body.title || cur.data().title || '').trim(),
+              reason: String(body.reason || ''), notes: String(body.notes || ''), date: String(body.date || cur.data().date || '')
+            });
+            await addLog('finance_update', String(body.title || fid));
+            return jsonResp({ ok: true });
+          }
+          if (method === 'DELETE') {
+            if (!auth.isSuper) return jsonResp({ ok: false, error: 'الحذف للمدير العام فقط' }, 403);
+            await ref.delete();
+            await addLog('finance_delete', fid);
+            return jsonResp({ ok: true });
+          }
+        }
       }
 
       // ---------- المستخدمون ----------

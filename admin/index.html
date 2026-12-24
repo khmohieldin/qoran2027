@@ -2,20 +2,20 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>لوحة التحكم | رتل وارتق</title>
   <link rel="icon" href="../logo.jpg?v=1" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/admin.css?v=5">
+  <link rel="stylesheet" href="./css/admin.css?v=10">
   <script>
     (function(){
       try {
         var saved = localStorage.getItem('qan_admin_theme') || 'auto';
         var dark = saved === 'dark' || (saved === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', ['light', 'dark', 'neon', 'gold', 'crimson'].includes(saved) ? saved : (dark ? 'dark' : 'light'));
       } catch(e) { document.documentElement.setAttribute('data-theme','light'); }
     })();
   </script>
@@ -36,6 +36,7 @@
   </div>
 
   <!-- التطبيق -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
   <div class="layout" id="appView" hidden>
     <aside class="sidebar">
       <div class="brand"><img src="../logo.jpg?v=1" alt="" class="side-logo"><div><b>رتل وارتق</b><small>لوحة التحكم — الموسم الثاني</small></div></div>
@@ -53,16 +54,22 @@
       <button class="nav-item" data-panel="users"><span class="ic">🔐</span> المستخدمون والصلاحيات</button>
       <button class="nav-item" data-panel="logs"><span class="ic">📜</span> سجل العمليات</button>
       <button class="nav-item" data-panel="backup"><span class="ic">💾</span> النسخ الاحتياطي</button>
+      <button class="nav-item" data-panel="finance" id="financeNav" hidden><span class="ic">🏦</span> بنك المسابقة</button>
       <button class="nav-item logout" id="logoutBtn"><span class="ic">🚪</span> تسجيل الخروج</button>
     </aside>
 
     <div class="main">
       <div class="topbar">
-        <h2 id="panelTitle">نظرة عامة</h2>
+        <button class="btn btn-ghost icon-btn" id="sidebarToggle" aria-label="القائمة الجانبية" title="القائمة الجانبية">☰</button>
+        <div class="topbar-title"><h2 id="panelTitle">نظرة عامة</h2><span class="crumb">لوحة التحكم / <b id="crumbPage">نظرة عامة</b></span></div>
+        <input type="search" id="globalSearch" class="global-search" placeholder="بحث سريع عن متسابق…" aria-label="بحث سريع عن متسابق">
         <div class="spacer"></div>
         <span class="badge" id="roleBadge"></span>
         <div class="user" id="userLabel"></div>
-        <button class="icon-btn btn-ghost" id="adminThemeToggle" title="تغيير المظهر" aria-label="تغيير المظهر" style="width:38px;min-height:38px">🌙</button>
+        <button class="theme-pill" id="adminThemeToggle" title="المظهر: فاتح" aria-label="تغيير المظهر">
+          <svg class="sun-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
         <a class="btn btn-ghost btn-sm" href="../" target="_blank">🌐 الموقع</a>
       </div>
 
@@ -289,7 +296,7 @@
               <div class="tab-content" data-tab="identity">
                 <div class="grid-form">
                   <div class="field full"><label>شعار المبادرة / المسابقة</label><input type="file" id="set_logo_file" accept="image/png,image/jpeg,image/webp"><img class="preview-img" id="set_logo_preview" alt="الشعار"></div>
-                  <div class="field"><label>المظهر الافتراضي للموقع</label><select id="set_appearance_theme"><option value="auto">تلقائي حسب الجهاز</option><option value="light">فاتح</option><option value="dark">داكن</option></select></div>
+                  <div class="field"><label>المظهر الافتراضي للموقع</label><select id="set_appearance_theme"><option value="auto">تلقائي حسب الجهاز</option><option value="light">فاتح</option><option value="dark">داكن</option><option value="neon">نيون (زيتوني ليموني)</option><option value="gold">أسود/أصفر</option><option value="crimson">أحمر (عنابي)</option></select></div>
                   <div class="field"><label>إظهار الإحصائيات</label><select id="set_appearance_stats"><option value="1">نعم</option><option value="0">لا</option></select></div>
                 </div>
               </div>
@@ -320,6 +327,29 @@
             <div><h3>استعادة نسخة</h3><p style="color:var(--muted);font-size:13px">تحذير: سيتم استبدال البيانات الحالية بالكامل.</p><input type="file" id="restoreFile" accept="application/json"><button class="btn btn-danger" id="restoreBtn" style="margin-top:9px">♻ استعادة</button></div>
           </div>
         </section>
+
+        <!-- بنك المسابقة (خاص — لا يظهر إلا للمسموح لهم) -->
+        <section class="panel" id="panel-finance">
+          <div class="stats" id="financeStats"></div>
+          <div class="box">
+            <div class="box-head"><h3>سجل العمليات</h3><div class="spacer"></div>
+              <select id="finTypeFilter" style="width:140px"><option value="">كل الأنواع</option><option value="in">وارد</option><option value="out">صادر</option></select>
+              <input type="search" id="finSearch" style="width:200px;max-width:45vw" placeholder="بحث بالوصف أو السبب…">
+              <button class="btn btn-gold btn-sm" id="addFinance">＋ عملية جديدة</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>الوصف</th><th>السبب / الجهة</th><th>سجّلها</th><th>إجراءات</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+          </div>
+          <div class="box" id="financeAccessBox" hidden>
+            <div class="box-head"><h3>المسموح لهم بالاطلاع على البنك</h3></div>
+            <p class="hint">أنت المدير العام: أضف هنا البريد الإلكتروني لأي مسؤول تسمح له يفتح «بنك المسابقة» ويطلع على الأرصدة والصادر والوارد. من غير الإضافة القسم مخفي ومغلق تمامًا. تأكد إن البريد مضاف كحساب في Firebase Authentication.</p>
+            <div class="grid-form">
+              <div class="field"><label>الرصيد الافتتاحي (جنيه)</label><input type="number" id="finOpening" min="0" step="any" placeholder="0"></div>
+              <div class="field"><label>البريد الإلكتروني المسموح</label><div style="display:flex;gap:8px"><input type="email" id="finEmail" dir="ltr" placeholder="name@example.com"><button class="btn btn-ghost" type="button" id="finAddEmail" style="flex:none">＋ إضافة</button></div></div>
+            </div>
+            <div id="finAllowedList" style="margin-bottom:12px"></div>
+            <button class="btn btn-primary" id="finSaveAccess">💾 حفظ الصلاحيات والرصيد الافتتاحي</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -339,7 +369,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
   <script src="../js/gh-pages-data.js?v=1"></script>
   <script src="../js/firebase-bridge.js?v=1"></script>
-  <script src="./js/firebase-admin-api.js?v=1"></script>
-  <script src="./js/admin.js?v=6"></script>
+  <script src="./js/firebase-admin-api.js?v=2"></script>
+  <script src="./js/admin.js?v=11"></script>
 </body>
 </html>

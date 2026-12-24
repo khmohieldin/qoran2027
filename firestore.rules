@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---------- بنك المسابقة: المسموح لهم فقط من مستند config/finance ----------
+    function finCfg() {
+      return get(/databases/$(database)/documents/config/finance).data;
+    }
+    function finAllowed() {
+      return request.auth != null && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/config/finance)
+        && ((('superAdminEmail' in finCfg()) && request.auth.token.email == finCfg().superAdminEmail) ||
+            (('allowedEmails' in finCfg()) && request.auth.token.email in finCfg().allowedEmails));
+    }
+    match /finance_entries/{doc} {
+      allow read, write: if finAllowed();
+    }
+    match /config/finance {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && (resource == null || request.auth.token.email == resource.data.superAdminEmail);
+    }
+
+    // بيانات الموقع العامة (قراءة للجميع، وتعديل للمدير المسجّل فقط) — باستثناء مستند المالية
+    match /config/{doc} {
+      allow read: if doc != 'finance';
+      allow write: if request.auth != null && doc != 'finance';
+    }
+    match /news/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    match /sponsors/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // الشكاوى (أي زائر يقدر يرسل شكوى، والمدير فقط يقرأها ويحذفها)
+    match /complaints/{doc} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
+
+    // بيانات المتسابقين وسجل العمليات (سرية — للمدير المسجّل فقط)
+    match /participants/{doc} {
+      allow read, write: if request.auth != null;
+    }
+    match /audit_logs/{doc} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

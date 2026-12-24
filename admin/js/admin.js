@@ -7,13 +7,16 @@ const val = (id) => ($('#' + id) ? $('#' + id).value.trim() : '');
 const fmt = (v) => v ? String(v).replace('T', ' ').slice(0, 16) : '—';
 
 let me = null;
+let financeEntries = [];
+let financeIsSuper = false;
+let finAllowed = [];
 let levelsCache = [];
 let pPage = 1;
 
 const PANEL_TITLES = {
   overview: 'نظرة عامة', participants: 'إدارة المتسابقين', accepted: 'المقبولون وقوائم الأسماء',
   levels: 'مستويات الحفظ', results: 'إدارة النتائج', news: 'الأخبار والإعلانات',
-  sponsors: 'الرعاة والداعمون', settings: 'إعدادات الموقع', users: 'المستخدمون والصلاحيات',
+  sponsors: 'الرعاة والداعمون', finance: 'بنك المسابقة', settings: 'إعدادات الموقع', users: 'المستخدمون والصلاحيات',
   logs: 'سجل العمليات', backup: 'النسخ الاحتياطي'
 };
 const PANEL_ACCESS = {
@@ -39,17 +42,20 @@ function showLogin() { $('#appView').hidden = true; $('#loginView').style.displa
 function showApp() { $('#loginView').style.display = 'none'; $('#appView').hidden = false; decorateTables(); }
 
 /* ---------- المظهر ---------- */
-const THEMES = ['light', 'dark', 'auto'];
+const THEMES = ['light', 'dark', 'neon', 'gold', 'crimson'];
+const THEME_NAMES = { light: 'فاتح', dark: 'داكن', neon: 'نيون', gold: 'أسود/أصفر', crimson: 'أحمر' };
 function adminTheme() { try { return localStorage.getItem('qan_admin_theme') || 'auto'; } catch { return 'auto'; } }
 function applyAdminTheme(mode) {
-  const dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  $('#adminThemeToggle').textContent = dark ? '☀️' : '🌙';
+  const theme = THEMES.includes(mode) ? mode : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = $('#adminThemeToggle');
+  if (btn) { btn.classList.toggle('is-dark', theme !== 'light'); btn.title = 'المظهر: ' + THEME_NAMES[theme]; }
 }
 $('#adminThemeToggle').onclick = () => {
-  const next = THEMES[(THEMES.indexOf(adminTheme()) + 1) % THEMES.length];
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length] || 'light';
   try { localStorage.setItem('qan_admin_theme', next); } catch { /* ignore */ }
-  applyAdminTheme(next); toast(`مظهر اللوحة: ${({ light: 'فاتح', dark: 'داكن', auto: 'تلقائي' })[next]}`);
+  applyAdminTheme(next); toast('مظهر اللوحة: ' + THEME_NAMES[next]);
 };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (adminTheme() === 'auto') applyAdminTheme('auto'); });
 
@@ -135,24 +141,55 @@ $('#logoutBtn').onclick = async () => { try { await api('/api/admin/logout', { m
 
 async function afterLogin() {
   showApp(); applyAdminTheme(adminTheme());
-  $('#userLabel').innerHTML = `مرحبًا، <strong>${esc(me.full_name)}</strong>`;
+  $('#userLabel').innerHTML = `<span class="avatar" aria-hidden="true">${esc(String(me.full_name || '?').trim().charAt(0))}</span><span class="user-mail">مرحبًا، <strong>${esc(me.full_name)}</strong></span>`;
   const roleNames = { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج' };
   $('#roleBadge').textContent = roleNames[me.role] || me.role;
   const allowed = PANEL_ACCESS[me.role] || [];
   $$('.nav-item[data-panel]').forEach((b) => { b.hidden = !allowed.includes(b.dataset.panel); });
+  try {
+    const fm = await api('/api/admin/finance/meta');
+    financeIsSuper = !!fm.isSuper;
+    const fn = $('#financeNav'); if (fn && fm.canView) fn.hidden = false;
+  } catch { /* القسم مخفي لغير المسموح لهم */ }
   await loadLevels(true); await loadParticipants(); await loadOverview();
 }
 
 /* ---------- تنقل ---------- */
 $$('.nav-item[data-panel]').forEach((btn) => btn.onclick = async () => {
+  if (innerWidth <= 900) { $('.layout')?.classList.remove('drawer-open'); const bd = $('#sidebarBackdrop'); if (bd) bd.hidden = true; }
   $$('.nav-item').forEach((b) => b.classList.remove('active')); btn.classList.add('active');
   const key = btn.dataset.panel;
   $$('.panel').forEach((p) => p.classList.remove('active'));
   $('#panel-' + key).classList.add('active');
   $('#panelTitle').textContent = PANEL_TITLES[key];
+  const crumb = $('#crumbPage'); if (crumb) crumb.textContent = PANEL_TITLES[key];
   const loaders = { overview: loadOverview, participants: loadParticipants, accepted: loadAccepted, levels: loadLevelsTable,
-    results: loadResults, news: loadNews, sponsors: loadSponsors, settings: loadSettings, users: loadUsers, logs: loadLogs };
+    results: loadResults, news: loadNews, sponsors: loadSponsors, finance: loadFinance, settings: loadSettings, users: loadUsers, logs: loadLogs };
   if (loaders[key]) { try { await loaders[key](); } catch (e) { toast(e.message, 'error'); } }
+});
+
+/* ---------- السايدبار: طيّ عالأيقونات (سطح المكتب) + درج (موبايل) ---------- */
+const sidebarLayout = $('.layout');
+try { if (localStorage.getItem('qan_admin_sidebar') === 'collapsed' && innerWidth > 900) sidebarLayout?.classList.add('collapsed'); } catch { /* ignore */ }
+$('#sidebarToggle')?.addEventListener('click', () => {
+  const bd = $('#sidebarBackdrop');
+  if (innerWidth <= 900) {
+    const open = sidebarLayout?.classList.toggle('drawer-open');
+    if (bd) bd.hidden = !open;
+  } else {
+    const c = sidebarLayout?.classList.toggle('collapsed');
+    try { localStorage.setItem('qan_admin_sidebar', c ? 'collapsed' : 'open'); } catch { /* ignore */ }
+    if (bd) bd.hidden = true;
+  }
+});
+$('#sidebarBackdrop')?.addEventListener('click', () => { sidebarLayout?.classList.remove('drawer-open'); const bd = $('#sidebarBackdrop'); if (bd) bd.hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { sidebarLayout?.classList.remove('drawer-open'); const bd = $('#sidebarBackdrop'); if (bd) bd.hidden = true; } });
+$('#globalSearch')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const q = e.target.value.trim();
+  document.querySelector('[data-panel="participants"]')?.click();
+  const ps = $('#pSearch');
+  if (ps) { ps.value = q; ps.dispatchEvent(new Event('input', { bubbles: true })); }
 });
 
 /* ---------- نظرة عامة ---------- */
@@ -162,9 +199,12 @@ async function loadOverview() {
     ['🎓', o.qualified, 'متأهلون'], ['🏆', o.winners, 'فائزون']];
   $('#statCards').innerHTML = cards.map(([em, n, l]) => `<div class="stat"><span class="em">${em}</span><b>${n}</b><span>${l}</span></div>`).join('');
   const max = Math.max(1, ...o.levels.map((x) => x.n));
-  $('#overviewLevels').innerHTML = o.levels.map((l) => `<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(l.name)}</span><b>${l.n}</b></div><div style="height:7px;background:var(--surface-alt);border-radius:99px;overflow:hidden"><div style="height:100%;width:${(l.n / max) * 100}%;background:linear-gradient(90deg,var(--primary-600),var(--accent))"></div></div></div>`).join('');
+  $('#overviewLevels').innerHTML = o.levels.length
+    ? o.levels.map((l) => `<div class="bar-row"><div class="bar-head"><span>${esc(l.name)}</span><b>${l.n}</b></div><div class="bar-track"><div class="bar-fill" style="width:${(l.n / max) * 100}%"></div></div></div>`).join('')
+    : '<div class="empty">لا توجد بيانات بعد</div>';
+  const smax = Math.max(1, ...o.statuses.map((x) => x.n));
   $('#overviewStatuses').innerHTML = o.statuses.length
-    ? o.statuses.map((s) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px"><span><span class="pill ${statusClass(s.status)}">${esc(s.status)}</span></span><b>${s.n}</b></div>`).join('')
+    ? o.statuses.map((s) => `<div class="bar-row"><div class="bar-head"><span class="pill ${statusClass(s.status)}">${esc(s.status)}</span><b>${s.n}</b></div><div class="bar-track"><div class="bar-fill" style="width:${(s.n / smax) * 100}%"></div></div></div>`).join('')
     : '<div class="empty">لا توجد بيانات بعد</div>';
   $('#recentLogs').innerHTML = o.recent.length
     ? o.recent.map((r) => `<tr><td>${esc(r.username)}</td><td><span class="pill">${esc(r.action)}</span></td><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.details)}</td><td>${fmt(r.created_at)}</td></tr>`).join('')
@@ -398,7 +438,7 @@ async function loadNews() {
     <td data-label="إجراءات"><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="${n.id}">✎</button><button class="btn btn-danger btn-sm" data-act="delete" data-id="${n.id}">🗑</button></div></td></tr>`).join('')
     : '<tr><td colspan="6" class="empty">لا توجد أخبار بعد</td></tr>';
   $$('#newsBody [data-act]').forEach((b) => b.onclick = () => {
-    const n = news.find((x) => x.id === Number(b.dataset.id));
+    const n = news.find((x) => String(x.id) === String(b.dataset.id)); if (!n) return;
     if (b.dataset.act === 'edit') openNewsForm(n);
     else confirmBox(`حذف الخبر «${n.title}»؟`, async () => { await api('/api/admin/news/' + n.id, { method: 'DELETE' }); toast('تم الحذف'); loadNews(); });
   });
@@ -437,7 +477,7 @@ async function loadSponsors() {
     <td data-label="إجراءات"><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="${s.id}">✎</button><button class="btn btn-danger btn-sm" data-act="delete" data-id="${s.id}">🗑</button></div></td></tr>`).join('')
     : '<tr><td colspan="7" class="empty">لا يوجد رعاة بعد</td></tr>';
   $$('#sponsorsBody [data-act]').forEach((b) => b.onclick = () => {
-    const s = sponsors.find((x) => x.id === Number(b.dataset.id));
+    const s = sponsors.find((x) => String(x.id) === String(b.dataset.id)); if (!s) return;
     if (b.dataset.act === 'edit') openSponsorForm(s);
     else confirmBox(`حذف الراعي «${s.name}»؟`, async () => { await api('/api/admin/sponsors/' + s.id, { method: 'DELETE' }); toast('تم الحذف'); loadSponsors(); });
   });
@@ -484,6 +524,88 @@ function openSponsorForm(s = null) {
   };
 }
 $('#addSponsor').onclick = () => openSponsorForm();
+
+/* ---------- بنك المسابقة ---------- */
+const fmtMoney = (n) => Number(n || 0).toLocaleString('ar-EG') + ' جنيه';
+async function loadFinance() {
+  const [d, m] = await Promise.all([
+    api('/api/admin/finance'),
+    api('/api/admin/finance/meta').catch(() => ({ isSuper: false, allowedEmails: [], openingBalance: 0 }))
+  ]);
+  financeEntries = d.entries || [];
+  financeIsSuper = !!m.isSuper;
+  const opening = Number(d.openingBalance || 0);
+  const sumIn = financeEntries.filter((x) => x.type === 'in').reduce((a, x) => a + Number(x.amount || 0), 0);
+  const sumOut = financeEntries.filter((x) => x.type === 'out').reduce((a, x) => a + Number(x.amount || 0), 0);
+  const cards = [['🏦', opening + sumIn - sumOut, 'الرصيد الحالي'], ['⬇️', sumIn, 'إجمالي الوارد'], ['⬆️', sumOut, 'إجمالي الصادر'], ['🧾', financeEntries.length, 'عدد العمليات']];
+  $('#financeStats').innerHTML = cards.map(([em, n, l]) => `<div class="stat"><span class="em">${em}</span><b>${em === '🧾' ? n : fmtMoney(n)}</b><span>${l}</span></div>`).join('');
+  const box = $('#financeAccessBox');
+  if (box) box.hidden = !financeIsSuper;
+  if (financeIsSuper) {
+    finAllowed = [...(m.allowedEmails || [])];
+    const op = $('#finOpening'); if (op) op.value = opening;
+    renderFinAllowed();
+  }
+  renderFinanceTable();
+}
+function renderFinanceTable() {
+  const typeF = $('#finTypeFilter')?.value || '';
+  const q = ($('#finSearch')?.value || '').trim();
+  const rows = financeEntries.filter((x) => (!typeF || x.type === typeF) && (!q || `${x.description} ${x.reason} ${x.created_by}`.includes(q)));
+  $('#financeBody').innerHTML = rows.length ? rows.map((x) => `<tr>
+    <td data-label="التاريخ">${esc(x.date || '—')}</td>
+    <td data-label="النوع"><span class="pill ${x.type === 'in' ? 'ok' : 'bad'}">${x.type === 'in' ? 'وارد' : 'صادر'}</span></td>
+    <td data-label="المبلغ"><b class="${x.type === 'in' ? 'fin-in' : 'fin-out'}">${x.type === 'in' ? '+' : '−'}${fmtMoney(x.amount)}</b></td>
+    <td data-label="الوصف"><strong>${esc(x.title || '')}</strong></td>
+    <td data-label="السبب / الجهة">${esc(x.reason || '—')}</td>
+    <td data-label="سجّلها">${esc(x.created_by || '—')}</td>
+    <td data-label="إجراءات"><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="${x.id}">✎</button>${financeIsSuper ? `<button class="btn btn-danger btn-sm" data-act="delete" data-id="${x.id}">🗑</button>` : ''}</div></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">لا توجد عمليات مطابقة</td></tr>';
+  $$('#financeBody [data-act]').forEach((b) => b.onclick = () => {
+    const item = financeEntries.find((x) => String(x.id) === String(b.dataset.id));
+    if (!item) return;
+    if (b.dataset.act === 'edit') openFinanceForm(item);
+    else confirmBox(`حذف العملية «${item.title}» نهائيًا؟`, async () => { await api('/api/admin/finance/' + item.id, { method: 'DELETE' }); toast('تم الحذف'); loadFinance(); });
+  });
+}
+function openFinanceForm(x = null) {
+  const edit = !!x;
+  openModal({ title: edit ? 'تعديل عملية' : 'عملية جديدة', body: `<div class="grid-form">
+      <div class="field"><label>النوع *</label><select id="fin_type"><option value="in" ${x?.type !== 'out' ? 'selected' : ''}>وارد</option><option value="out" ${x?.type === 'out' ? 'selected' : ''}>صادر</option></select></div>
+      <div class="field"><label>المبلغ (جنيه) *</label><input type="number" id="fin_amount" min="0.01" step="any" value="${x?.amount ?? ''}"></div>
+      <div class="field"><label>التاريخ</label><input type="date" id="fin_date" value="${esc(x?.date || new Date().toISOString().slice(0, 10))}"></div>
+      <div class="field full"><label>الوصف *</label><input type="text" id="fin_title" value="${esc(x?.title || '')}" placeholder="مثال: تبرع رعاية الموسم"></div>
+      <div class="field full"><label>السبب / الجهة</label><input type="text" id="fin_reason" value="${esc(x?.reason || '')}" placeholder="مثال: شركة الأمل — رعاية ذهبية"></div>
+      <div class="field full"><label>ملاحظات</label><textarea id="fin_notes">${esc(x?.notes || '')}</textarea></div>
+    </div>`,
+    buttons: [{ label: 'إلغاء', onClick: closeModal }, { label: 'حفظ', cls: 'btn-primary', onClick: async () => {
+      const amount = Number($('#fin_amount').value);
+      const title = val('fin_title');
+      if (!amount || amount <= 0) { toast('أدخل مبلغًا صحيحًا أكبر من صفر', 'error'); return; }
+      if (!title) { toast('الوصف مطلوب', 'error'); return; }
+      const payload = { type: $('#fin_type').value, amount, title, reason: val('fin_reason'), notes: $('#fin_notes').value, date: $('#fin_date').value || new Date().toISOString().slice(0, 10) };
+      await api('/api/admin/finance' + (edit ? '/' + x.id : ''), { method: edit ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+      toast('تم الحفظ'); closeModal(); loadFinance();
+    } }] });
+}
+$('#addFinance')?.addEventListener('click', () => openFinanceForm());
+$('#finTypeFilter')?.addEventListener('change', renderFinanceTable);
+$('#finSearch')?.addEventListener('input', renderFinanceTable);
+function renderFinAllowed() {
+  const box = $('#finAllowedList'); if (!box) return;
+  box.innerHTML = finAllowed.length ? finAllowed.map((e) => `<span class="pill ok" style="margin:2px">${esc(e)} <button type="button" class="fin-remove" data-email="${esc(e)}" aria-label="إزالة" style="background:none;border:0;color:inherit;cursor:pointer;font-weight:800">×</button></span>`).join('') : '<div class="empty" style="padding:12px">لا أحد مضاف — القسم للمدير العام فقط حاليًا</div>';
+  $$('#finAllowedList .fin-remove').forEach((b) => b.onclick = () => { finAllowed = finAllowed.filter((e) => e !== b.dataset.email); renderFinAllowed(); });
+}
+$('#finAddEmail')?.addEventListener('click', () => {
+  const inp = $('#finEmail'); const v = (inp?.value || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast('أدخل بريدًا إلكترونيًا صحيحًا', 'error'); return; }
+  if (!finAllowed.includes(v)) finAllowed.push(v);
+  inp.value = ''; renderFinAllowed();
+});
+$('#finSaveAccess')?.addEventListener('click', async () => {
+  await api('/api/admin/finance/access', { method: 'PUT', body: JSON.stringify({ allowedEmails: finAllowed, openingBalance: Number($('#finOpening')?.value || 0) }) });
+  toast('تم حفظ صلاحيات بنك المسابقة'); loadFinance();
+});
 
 /* ---------- الإعدادات ---------- */
 $('#settingsTabs').addEventListener('click', (e) => {

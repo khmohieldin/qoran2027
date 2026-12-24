@@ -1,10 +1,12 @@
 'use strict';
-const CACHE_NAME = 'ratl-pwa-v1';
+const CACHE_NAME = 'ratl-pwa-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './logo.jpg',
+  './assets/bg-arches.jpg',
+  './assets/bg-light-mosque.jpg',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
