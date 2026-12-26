@@ -140,16 +140,24 @@ $('#loginForm').addEventListener('submit', async (e) => {
 $('#logoutBtn').onclick = async () => { try { await api('/api/admin/logout', { method: 'POST' }); } catch { /* ignore */ } me = null; showLogin(); };
 
 async function afterLogin() {
+  if (me && me.active === false) {
+    try { await api('/api/admin/logout', { method: 'POST' }); } catch { /* ignore */ }
+    me = null; showLogin();
+    toast('حسابك موقوف من الإدارة', 'error');
+    return;
+  }
   showApp(); applyAdminTheme(adminTheme());
   $('#userLabel').innerHTML = `<span class="avatar" aria-hidden="true">${esc(String(me.full_name || '?').trim().charAt(0))}</span><span class="user-mail">مرحبًا، <strong>${esc(me.full_name)}</strong></span>`;
   const roleNames = { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج' };
   $('#roleBadge').textContent = roleNames[me.role] || me.role;
-  const allowed = PANEL_ACCESS[me.role] || [];
+  const allowed = (Array.isArray(me.panels) && me.panels.length) ? me.panels : (PANEL_ACCESS[me.role] || []);
   $$('.nav-item[data-panel]').forEach((b) => { b.hidden = !allowed.includes(b.dataset.panel); });
   try {
     const fm = await api('/api/admin/finance/meta');
     financeIsSuper = !!fm.isSuper;
-    const fn = $('#financeNav'); if (fn && fm.canView) fn.hidden = false;
+    const fn = $('#financeNav');
+    const financePanelOk = !Array.isArray(me.panels) || me.panels.includes('finance');
+    if (fn && fm.canView && financePanelOk) fn.hidden = false;
   } catch { /* القسم مخفي لغير المسموح لهم */ }
   await loadLevels(true); await loadParticipants(); await loadOverview();
 }
@@ -701,36 +709,92 @@ $('#settingsForm').addEventListener('submit', async (e) => {
 /* ---------- المستخدمون ---------- */
 async function loadUsers() {
   const { users, roles } = await api('/api/admin/users');
-  const names = { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج' };
+  const names = { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج', custom: 'صلاحيات مخصصة', viewer: 'مشاهد فقط' };
   $('#usersBody').innerHTML = users.length ? users.map((u) => `<tr>
-    <td data-label="المستخدم"><strong dir="ltr" style="display:inline-block">${esc(u.username)}</strong></td><td data-label="الاسم">${esc(u.full_name)}</td>
+    <td data-label="المدير"><strong>${esc(u.full_name || '—')}</strong>${String(u.id) === String(me.uid || me.id) ? ' <span class="pill ok">أنت</span>' : ''}<br><small dir="ltr" style="color:var(--muted)">${esc(u.email || u.username || '')}</small></td>
     <td data-label="الصلاحية"><span class="pill ${u.role === 'super_admin' ? 'ok' : ''}">${names[u.role] || u.role}</span></td>
+    <td data-label="الأقسام المسموحة">${Array.isArray(u.panels) ? (u.panels.length ? u.panels.map((k) => esc(PANEL_TITLES[k] || k)).join('، ') : 'لا شيء') : 'كل الأقسام'}</td>
     <td data-label="الحالة"><span class="pill ${u.active ? 'ok' : 'bad'}">${u.active ? 'نشط' : 'موقوف'}</span></td><td data-label="التاريخ">${fmt(u.created_at)}</td>
-    <td data-label="إجراءات"><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="${u.id}">✎</button>${u.id !== me.id ? `<button class="btn btn-danger btn-sm" data-act="delete" data-id="${u.id}">🗑</button>` : ''}</div></td></tr>`).join('')
+    <td data-label="إجراءات"><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="${u.id}">✎</button>${String(u.id) !== String(me.uid || me.id) ? `<button class="btn btn-danger btn-sm" data-act="delete" data-id="${u.id}">🗑</button>` : ''}</div></td></tr>`).join('')
     : '<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>';
   $$('#usersBody [data-act]').forEach((b) => b.onclick = () => {
-    const u = users.find((x) => x.id === Number(b.dataset.id));
+    const u = users.find((x) => String(x.id) === String(b.dataset.id));
+    if (!u) return;
     if (b.dataset.act === 'edit') openUserForm(u, roles);
-    else confirmBox(`حذف المستخدم «${u.username}»؟`, async () => { await api('/api/admin/users/' + u.id, { method: 'DELETE' }); toast('تم الحذف'); loadUsers(); });
+    else confirmBox(`حذف صلاحيات المستخدم «${u.full_name || u.email}»؟<br><small>سيُحذف ملف الصلاحيات من هنا — ولإلغاء حساب الدخول نهائيًا احذفه أيضًا من Firebase Console ← Authentication</small>`, async () => { await api('/api/admin/users/' + u.id, { method: 'DELETE' }); toast('تم الحذف'); loadUsers(); });
   });
 }
 function openUserForm(u = null, roles = {}) {
   const edit = !!u;
   const roleOpts = Object.entries(roles).map(([k, label]) => `<option value="${k}" ${u?.role === k ? 'selected' : ''}>${esc(label)}</option>`).join('');
-  openModal({ title: edit ? 'تعديل المستخدم' : 'مستخدم جديد', small: true,
-    body: `<div class="field"><label>اسم المستخدم</label><input type="text" id="u_name" value="${esc(u?.username || '')}" ${edit ? 'disabled' : ''}></div>
-      <div class="field"><label>الاسم الكامل</label><input type="text" id="u_full" value="${esc(u?.full_name || '')}"></div>
-      <div class="field"><label>الصلاحية</label><select id="u_role">${roleOpts}</select></div>
-      <div class="field"><label>كلمة المرور ${edit ? '(اتركها فارغة للإبقاء)' : ''}</label><input type="password" id="u_pass"></div>
-      <div class="field"><label>الحالة</label><select id="u_active"><option value="1" ${u?.active !== false ? 'selected' : ''}>نشط</option><option value="0" ${u?.active === false ? 'selected' : ''}>موقوف</option></select></div>`,
+  const curPanels = Array.isArray(u?.panels) ? u.panels : (PANEL_ACCESS[u?.role] || Object.keys(PANEL_TITLES));
+  const permBoxes = Object.entries(PANEL_TITLES).map(([k, label]) => `
+      <label class="perm-item"><input type="checkbox" class="perm-chk" value="${k}" ${curPanels.includes(k) ? 'checked' : ''}> ${esc(label)}${k === 'finance' ? ' <small style="color:var(--muted)">(يتطلب أيضًا إضافته في بنك المسابقة)</small>' : ''}</label>`).join('');
+  openModal({ title: edit ? 'تعديل المدير' : 'مدير جديد',
+    body: `<div class="grid-form">
+      <div class="field"><label>الاسم الكامل *</label><input type="text" id="u_full" value="${esc(u?.full_name || '')}"></div>
+      <div class="field"><label>البريد الإلكتروني (حساب الدخول) *</label><input type="email" id="u_email" dir="ltr" value="${esc(u?.email || u?.username || '')}" ${edit ? 'disabled' : ''}></div>
+      ${edit ? '' : `<div class="field"><label>كلمة المرور *</label><input type="password" id="u_pass" autocomplete="new-password" placeholder="6 أحرف على الأقل"></div>`}
+      <div class="field"><label>الحالة</label><select id="u_active"><option value="1" ${u?.active !== false ? 'selected' : ''}>نشط</option><option value="0" ${u?.active === false ? 'selected' : ''}>موقوف</option></select></div>
+    </div>
+    <div class="field"><label>مجموعة الصلاحية الجاهزة</label><select id="u_role">${roleOpts}<option value="custom" ${u?.role === 'custom' ? 'selected' : ''}>صلاحيات مخصصة</option></select></div>
+    <div class="field"><label>الأقسام المسموحة لهذا المدير</label><div class="perm-grid">${permBoxes}</div></div>
+    ${edit ? '' : '<p class="hint">سيتم إنشاء حساب دخول حقيقي (Firebase Authentication) لهذا المدير تلقائيًا بهذا البريد وكلمة المرور.</p>'}`,
     buttons: [{ label: 'إلغاء', onClick: closeModal }, { label: 'حفظ', cls: 'btn-primary', onClick: async () => {
-      const payload = { full_name: val('u_full'), role: $('#u_role').value, active: $('#u_active').value === '1' };
-      if (!edit) payload.username = val('u_name'); if ($('#u_pass').value) payload.password = $('#u_pass').value;
-      await api('/api/admin/users' + (edit ? '/' + u.id : ''), { method: edit ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-      toast('تم الحفظ'); closeModal(); loadUsers();
+      const fullName = val('u_full');
+      const panels = $$('.perm-chk:checked').map((i) => i.value);
+      const role = $('#u_role').value;
+      const active = $('#u_active').value === '1';
+      if (!fullName) { toast('الاسم الكامل مطلوب', 'error'); return; }
+      if (edit) {
+        await api('/api/admin/users/' + u.id, { method: 'PUT', body: JSON.stringify({ full_name: fullName, role, panels, active }) });
+        toast('تم الحفظ'); closeModal(); loadUsers();
+        return;
+      }
+      const email = val('u_email').toLowerCase();
+      const password = $('#u_pass')?.value || '';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('أدخل بريدًا إلكترونيًا صحيحًا', 'error'); return; }
+      if (password.length < 6) { toast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
+      const secName = 'mgr' + Date.now();
+      const secApp = firebase.initializeApp(firebase.app().options, secName);
+      try {
+        const cred = await firebase.auth(secApp).createUserWithEmailAndPassword(email, password);
+        try {
+          await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ uid: cred.user.uid, full_name: fullName, email, role, panels, active }) });
+        } catch (pe) {
+          try { await cred.user.delete(); } catch { /* ignore */ }
+          throw pe;
+        }
+      } catch (ce) {
+        if (ce.code !== 'auth/email-already-in-use') throw ce;
+        // البريد له حساب موجود: جرّب تسجيل الدخول به وربط صلاحياته تلقائيًا
+        let linked = false;
+        try {
+          const cred2 = await firebase.auth(secApp).signInWithEmailAndPassword(email, password);
+          await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ uid: cred2.user.uid, full_name: fullName, email, role, panels, active }) });
+          linked = true;
+        } catch { /* ignore */ }
+        try { await firebase.auth(secApp).signOut(); } catch { /* ignore */ }
+        if (!linked) {
+          toast('البريد ده مسجل من قبل بكلمة مرور مختلفة — تأكد من كلمة المرور، أو غيّرها من Firebase Console ثم حاول مرة أخرى', 'error');
+          return;
+        }
+        toast('تم ربط الحساب الموجود وحفظ صلاحياته'); closeModal(); loadUsers();
+        return;
+      } finally {
+        try { await firebase.auth(secApp).signOut(); } catch { /* ignore */ }
+        try { await secApp.delete(); } catch { /* ignore */ }
+      }
+      toast('تم إنشاء المدير وحفظ صلاحياته'); closeModal(); loadUsers();
     } }] });
+  const applyPreset = (role) => {
+    const list = PANEL_ACCESS[role] || [];
+    $$('.perm-chk').forEach((c) => { c.checked = list.includes(c.value); });
+  };
+  $('#u_role').addEventListener('change', (e) => applyPreset(e.target.value));
+  $$('.perm-chk').forEach((c) => c.addEventListener('change', () => { $('#u_role').value = 'custom'; }));
 }
-$('#addUser').onclick = () => openUserForm(null, { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج' });
+$('#addUser').onclick = () => openUserForm(null, { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج', custom: 'صلاحيات مخصصة', viewer: 'مشاهد فقط' });
 
 /* ---------- السجل والنسخ ---------- */
 async function loadLogs() {

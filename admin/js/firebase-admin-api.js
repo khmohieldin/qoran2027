@@ -117,6 +117,34 @@
     return { ok: canView, isSuper, meta, email };
   }
 
+  // ملف صلاحيات المدير من مجموعة admins (المدير العام الحالي بدون ملف = صلاحيات كاملة)
+  async function profileFor(u) {
+    if (!u) return null;
+    const db = getDb();
+    let prof = null;
+    try {
+      const snap = await db.collection('admins').doc(u.uid).get();
+      if (snap.exists) prof = snap.data();
+    } catch { /* ignore */ }
+    const email = String(u.username || '').toLowerCase();
+    if (prof) {
+      return {
+        id: 1, uid: u.uid, username: prof.email || email,
+        full_name: prof.full_name || u.full_name,
+        role: prof.role || 'super_admin',
+        panels: Array.isArray(prof.panels) ? prof.panels : null,
+        active: prof.active !== false,
+        created_at: prof.created_at || ''
+      };
+    }
+    let meta = null;
+    try { meta = await financeMeta(db); } catch { /* ignore */ }
+    if (!meta || !meta.superAdminEmail || meta.superAdminEmail === email) {
+      return { ...u, panels: null };
+    }
+    return { id: 1, uid: u.uid, username: email, full_name: u.full_name, role: 'viewer', panels: ['overview'], active: true };
+  }
+
   // مزامنة البيانات العامة فقط (المستويات + أسماء المقبولين + النتائج المنشورة + الإحصائيات) للموقع العام
   async function syncPublicSummary(cfgOverride) {
     const db = getDb();
@@ -177,8 +205,13 @@
       const body = parseBody(options);
       try {
         await firebase.auth().signInWithEmailAndPassword(String(body.username || '').trim(), String(body.password || ''));
+        const profiled = await profileFor(currentUser());
+        if (profiled && profiled.active === false) {
+          await firebase.auth().signOut();
+          return jsonResp({ ok: false, error: 'الحساب موقوف من الإدارة — تواصل مع المدير العام' }, 403);
+        }
         await addLog('login', 'دخول إلى لوحة التحكم');
-        return jsonResp({ ok: true, user: currentUser() });
+        return jsonResp({ ok: true, user: profiled || currentUser() });
       } catch (err) {
         const msg = err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found'
           ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
@@ -196,11 +229,14 @@
     await waitAuth();
     const user = currentUser();
 
+    const profiledUser = await profileFor(user);
     if (p === '/api/admin/me' && method === 'GET') {
-      return jsonResp({ ok: true, user });
+      if (profiledUser && profiledUser.active === false) return jsonResp({ ok: false, error: 'الحساب موقوف من الإدارة' }, 403);
+      return jsonResp({ ok: true, user: profiledUser || user });
     }
 
     if (!user) return jsonResp({ ok: false, error: 'انتهت الجلسة، سجّل الدخول مجددًا' }, 401);
+    if (profiledUser && profiledUser.active === false) return jsonResp({ ok: false, error: 'الحساب موقوف من الإدارة' }, 403);
 
     try {
       // ---------- نظرة عامة ----------
@@ -652,16 +688,73 @@
         }
       }
 
-      // ---------- المستخدمون ----------
+      // ---------- المستخدمون والصلاحيات ----------
+      const PANEL_KEYS = ['overview', 'participants', 'accepted', 'levels', 'results', 'news', 'sponsors', 'finance', 'settings', 'users', 'logs', 'backup'];
+      const cleanPanels = (arr) => [...new Set((Array.isArray(arr) ? arr : []).filter((k) => PANEL_KEYS.includes(k)))];
       if (p === '/api/admin/users' && method === 'GET') {
+        const docs = await readCollection('admins').catch(() => []);
+        let users = docs.map((x) => ({
+          id: x._docId || x.id, uid: x._docId || x.id, username: x.email || '', email: x.email || '',
+          full_name: x.full_name || '', role: x.role || 'custom',
+          panels: Array.isArray(x.panels) ? x.panels : null, active: x.active !== false, created_at: x.created_at || ''
+        }));
+        if (!users.some((x) => String(x.uid) === String(user.uid))) {
+          const meP = profiledUser || user;
+          users.unshift({
+            id: user.uid, uid: user.uid, username: meP.username || user.username, email: meP.username || user.username,
+            full_name: meP.full_name || user.full_name, role: meP.role || 'super_admin',
+            panels: meP.panels || null, active: meP.active !== false, created_at: meP.created_at || ''
+          });
+        }
         return jsonResp({
-          ok: true,
-          users: [{ id: 1, username: user.username, full_name: user.full_name, role: 'super_admin', active: true, created_at: nowStr() }],
-          roles: { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج' }
+          ok: true, users,
+          roles: { super_admin: 'المدير العام', competition_manager: 'مدير المسابقة', registration_officer: 'مسؤول التسجيل', results_officer: 'مسؤول النتائج', custom: 'صلاحيات مخصصة', viewer: 'مشاهد فقط' }
         });
       }
-      if (p.startsWith('/api/admin/users')) {
-        return jsonResp({ ok: false, error: 'إدارة حسابات المديرين تتم مباشرةً من Firebase Console ← Authentication' }, 400);
+      if (p === '/api/admin/users' && method === 'POST') {
+        const body = parseBody(options);
+        const uid = String(body.uid || '').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        if (!uid || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return jsonResp({ ok: false, error: 'بيانات المدير غير صحيحة' }, 400);
+        await db.collection('admins').doc(uid).set({
+          uid, email, full_name: String(body.full_name || '').trim(),
+          role: String(body.role || 'custom'), panels: cleanPanels(body.panels),
+          active: body.active !== false, created_at: nowStr()
+        });
+        await addLog('user_create', email);
+        return jsonResp({ ok: true, id: uid });
+      }
+      const um = p.match(/^\/api\/admin\/users\/([^/]+)$/);
+      if (um && method === 'PUT') {
+        const uid = decodeURIComponent(um[1]);
+        const ref = db.collection('admins').doc(uid);
+        const cur = await ref.get();
+        const body = parseBody(options);
+        if (!cur.exists) {
+          // أول حفظ لملف المدير الحالي (حساب الكونسول الأصلي) — إنشاء الملف تلقائيًا
+          await ref.set({
+            uid, email: String(body.email || (profiledUser && profiledUser.username) || user.username || '').toLowerCase(),
+            full_name: String(body.full_name || (profiledUser && profiledUser.full_name) || user.full_name || '').trim(),
+            role: String(body.role || 'super_admin'), panels: cleanPanels(body.panels),
+            active: body.active !== false, created_at: nowStr()
+          });
+        } else {
+          await ref.update({
+            full_name: String(body.full_name ?? cur.data().full_name ?? '').trim(),
+            role: String(body.role || cur.data().role || 'custom'),
+            panels: cleanPanels(body.panels ?? cur.data().panels),
+            active: body.active !== false
+          });
+        }
+        await addLog('user_update', uid);
+        return jsonResp({ ok: true });
+      }
+      if (um && method === 'DELETE') {
+        const uid = decodeURIComponent(um[1]);
+        if (String(uid) === String(user.uid)) return jsonResp({ ok: false, error: 'لا يمكنك حذف حسابك الحالي' }, 400);
+        await db.collection('admins').doc(uid).delete();
+        await addLog('user_delete', uid);
+        return jsonResp({ ok: true, note: 'تم حذف ملف الصلاحيات — احذف حساب الدخول نفسه من Firebase Authentication' });
       }
 
       // ---------- السجل والنسخ الاحتياطي ----------

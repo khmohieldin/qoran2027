@@ -19,6 +19,18 @@ service cloud.firestore {
       allow write: if request.auth != null
         && (resource == null || request.auth.token.email == resource.data.superAdminEmail);
     }
+    function finSuper() {
+      return request.auth != null && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/config/finance)
+        && ('superAdminEmail' in finCfg())
+        && request.auth.token.email == finCfg().superAdminEmail;
+    }
+    match /admins/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || finSuper());
+      allow create: if request.auth != null && (request.auth.uid == uid || finSuper() || !exists(/databases/$(database)/documents/config/finance));
+      allow update: if request.auth != null && (request.auth.uid == uid || finSuper());
+      allow delete: if finSuper();
+    }
 
     // بيانات الموقع العامة (قراءة للجميع، وتعديل للمدير المسجّل فقط) — باستثناء مستند المالية
     match /config/{doc} {
